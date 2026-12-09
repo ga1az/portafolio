@@ -16,7 +16,7 @@ const blogCollection = defineCollection({
 });
 
 const workCollection = defineCollection({
-  loader: glob({ pattern: "**/index.md", base: "./src/content/work" }),
+  loader: glob({ pattern: "**/index{,.es}.md", base: "./src/content/work" }),
   schema: z.object({
     title: z.string(),
     date: z.string().transform((str) => new Date(str)),

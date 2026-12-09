@@ -4,7 +4,7 @@ import { getCollection } from "astro:content";
 import strikerOg from "../assets/striker-og.png";
 import { BUILDING } from "../constants";
 import type { Lang, UIKey } from "../i18n/ui";
-import { localizePath, useTranslations } from "../i18n/utils";
+import { localizePath, useTranslations, workSlug } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
 /** The home intro. One markup, two languages. */
@@ -17,7 +17,9 @@ const count = (key: UIKey, n: number) => t(key).replace("{n}", String(n));
 const newestFirst = <T extends { data: { date: Date } }>(a: T, b: T) =>
   b.data.date.getTime() - a.data.date.getTime();
 
-const works = (await getCollection("work")).sort(newestFirst);
+const works = (
+  await getCollection("work", (work) => work.data.language === lang)
+).sort(newestFirst);
 
 const posts = (
   await getCollection("blog", (post) => post.data.language === lang)
@@ -109,7 +111,11 @@ const cardPointer =
             {
               works.map((work) => (
                 <a
-                  href={work.data.hasBlog ? `/works/${work.id}` : work.data.href}
+                  href={
+                    work.data.hasBlog
+                      ? localizePath(lang, `/works/${workSlug(work)}`)
+                      : work.data.href
+                  }
                   target={work.data.hasBlog ? undefined : "_blank"}
                   rel={work.data.hasBlog ? undefined : "noopener noreferrer"}
                   class="flex min-w-0 items-center gap-2 hover:text-blue-400 transition-colors"

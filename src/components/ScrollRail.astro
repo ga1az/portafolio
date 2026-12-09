@@ -1,0 +1,505 @@
+---
+export type RailItem = {
+  id: string;
+  title: string;
+  summary: string;
+};
+
+export type RailMode = "items" | "sections";
+
+export type Props = {
+  items: RailItem[];
+  label: string;
+  mode?: RailMode;
+};
+
+const { items, label, mode = "items" } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <nav
+      class="scroll-rail"
+      aria-label={label}
+      data-scroll-rail
+      data-rail-mode={mode}
+    >
+      {items.map((item) => (
+        <a
+          href={`#${item.id}`}
+          class="scroll-rail-tick"
+          data-rail-tick={item.id}
+          data-title={item.title}
+          data-summary={item.summary}
+          aria-label={item.title}
+        >
+          <span class="scroll-rail-bar" aria-hidden="true" data-rail-bar />
+        </a>
+      ))}
+      <div
+        class="scroll-rail-preview w-[300px] rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.55)]"
+        role="tooltip"
+        aria-hidden="true"
+        data-rail-preview
+      >
+        <p
+          class="text-sm font-medium text-[#EEEEE2] truncate"
+          data-rail-preview-title
+        />
+        <p
+          class="mt-1 text-[13px] leading-snug text-[#EEEEE2]/60 line-clamp-3"
+          data-rail-preview-summary
+        />
+      </div>
+    </nav>
+  )
+}
+
+<script>
+  import { animate, createAnimatable, spring, utils } from "animejs";
+
+  const WIDTH_INACTIVE = 14;
+  const WIDTH_ACTIVE = 22;
+  const WIDTH_HOVER = 30;
+  const NEIGHBOR_REACH = 48;
+  const VIEWPORT_PADDING = 16;
+  const BAR_SPRING = { mass: 0.1, stiffness: 220, damping: 16 };
+
+  let cleanups: Array<() => void> = [];
+
+  function destroy() {
+    for (const fn of cleanups) fn();
+    cleanups = [];
+  }
+
+  function bind(rail: HTMLElement) {
+    const ticks = Array.from(
+      rail.querySelectorAll<HTMLAnchorElement>("[data-rail-tick]")
+    );
+    const preview = rail.querySelector<HTMLElement>("[data-rail-preview]");
+    const previewTitle = rail.querySelector<HTMLElement>(
+      "[data-rail-preview-title]"
+    );
+    const previewSummary = rail.querySelector<HTMLElement>(
+      "[data-rail-preview-summary]"
+    );
+
+    if (!ticks.length || !preview || !previewTitle || !previewSummary) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const canHover = window.matchMedia("(hover: hover)");
+    const useAnim = !reducedMotion.matches && canHover.matches;
+
+    if (useAnim) {
+      document.documentElement.dataset.railAnim = "on";
+    } else {
+      delete document.documentElement.dataset.railAnim;
+    }
+
+    const bars = ticks.map(
+      (tick) => tick.querySelector<HTMLElement>("[data-rail-bar]") ?? tick
+    );
+
+    const targets = new Map<string, HTMLElement>();
+    const targetToId = new Map<Element, string>();
+    for (const tick of ticks) {
+      const id = tick.dataset.railTick;
+      if (!id) continue;
+      const el = document.getElementById(id);
+      if (el) {
+        targets.set(id, el);
+        targetToId.set(el, id);
+      }
+    }
+
+    const mode = rail.dataset.railMode === "sections" ? "sections" : "items";
+    const visibleIds = new Set<string>();
+    const activeIds = new Set<string>();
+    let hoveredIndex: number | null = null;
+    let focusedIndex: number | null = null;
+    let pointerY: number | null = null;
+    let previewOpen = false;
+    let scrollRaf: number | null = null;
+    let barAnims: Array<ReturnType<typeof createAnimatable>> | null = null;
+
+    function updateBarWidths() {
+      const anims = barAnims;
+      if (!anims) return;
+      const railTop = rail.getBoundingClientRect().top;
+
+      ticks.forEach((tick, i) => {
+        const id = tick.dataset.railTick ?? "";
+        const base = activeIds.has(id) ? WIDTH_ACTIVE : WIDTH_INACTIVE;
+        let width = base;
+
+        if (pointerY !== null) {
+          if (hoveredIndex === i) {
+            width = WIDTH_HOVER;
+          } else {
+            const center = railTop + tick.offsetTop + tick.offsetHeight / 2;
+            const d = Math.abs(pointerY - center);
+            if (d < NEIGHBOR_REACH) {
+              const weight = 0.5 + 0.5 * Math.cos((Math.PI * d) / NEIGHBOR_REACH);
+              const dockWidth =
+                WIDTH_INACTIVE + (WIDTH_HOVER - WIDTH_INACTIVE) * weight;
+              width = Math.max(base, dockWidth);
+            }
+          }
+        } else if (focusedIndex !== null) {
+          if (focusedIndex === i) {
+            width = WIDTH_HOVER;
+          } else if (Math.abs(focusedIndex - i) === 1) {
+            width = Math.max(base, WIDTH_ACTIVE);
+          }
+        }
+
+        anims[i].width(width);
+      });
+    }
+
+    function applyActiveState() {
+      activeIds.clear();
+
+      const scrollTop = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+
+      if (mode === "sections") {
+        let activeId: string | undefined;
+
+        if (scrollTop <= 8) {
+          activeId = ticks[0]?.dataset.railTick;
+        } else if (scrollTop + viewportHeight >= docHeight - 8) {
+          activeId = ticks[ticks.length - 1]?.dataset.railTick;
+        } else {
+          for (const tick of ticks) {
+            const id = tick.dataset.railTick;
+            if (!id) continue;
+            const el = targets.get(id);
+            if (!el) continue;
+            if (el.getBoundingClientRect().top <= 140) {
+              activeId = id;
+            }
+          }
+          if (!activeId) {
+            activeId = ticks[0]?.dataset.railTick;
+          }
+        }
+
+        if (activeId) activeIds.add(activeId);
+      } else {
+        for (const id of visibleIds) activeIds.add(id);
+
+        // Ensure top and bottom items always highlight cleanly at scroll extremes.
+        if (scrollTop <= 8) {
+          const firstId = ticks[0]?.dataset.railTick;
+          if (firstId) activeIds.add(firstId);
+        }
+        if (scrollTop + viewportHeight >= docHeight - 8) {
+          const lastId = ticks[ticks.length - 1]?.dataset.railTick;
+          if (lastId) activeIds.add(lastId);
+        }
+
+        // Fallback when no target intersects (e.g. tall item or fast scroll).
+        if (activeIds.size === 0 && targets.size > 0) {
+          const viewportCenter = viewportHeight / 2;
+          let closestId: string | null = null;
+          let closestDist = Infinity;
+
+          for (const [id, el] of targets) {
+            const rect = el.getBoundingClientRect();
+            const overlap = rect.bottom > 0 && rect.top < viewportHeight;
+            if (overlap) {
+              activeIds.add(id);
+            }
+            const center = rect.top + rect.height / 2;
+            const dist = Math.abs(center - viewportCenter);
+            if (dist < closestDist) {
+              closestDist = dist;
+              closestId = id;
+            }
+          }
+
+          if (activeIds.size === 0 && closestId) {
+            activeIds.add(closestId);
+          }
+        }
+      }
+
+      let primaryMarked = false;
+      for (const tick of ticks) {
+        const id = tick.dataset.railTick ?? "";
+        const isActive = activeIds.has(id);
+        tick.dataset.active = isActive ? "true" : "false";
+        if (isActive && !primaryMarked) {
+          tick.setAttribute("aria-current", "location");
+          primaryMarked = true;
+        } else {
+          tick.removeAttribute("aria-current");
+        }
+      }
+
+      updateBarWidths();
+    }
+
+    function syncInitialVisibility() {
+      visibleIds.clear();
+      if (mode === "items") {
+        const viewportHeight = window.innerHeight;
+        for (const [id, el] of targets) {
+          const rect = el.getBoundingClientRect();
+          if (rect.bottom > 0 && rect.top < viewportHeight) {
+            visibleIds.add(id);
+          }
+        }
+      }
+      applyActiveState();
+    }
+
+    let observer: IntersectionObserver | null = null;
+    if (mode === "items") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const id = targetToId.get(entry.target);
+            if (!id) continue;
+            if (entry.isIntersecting) {
+              visibleIds.add(id);
+            } else {
+              visibleIds.delete(id);
+            }
+          }
+          applyActiveState();
+        },
+        { rootMargin: "-4% 0px -4% 0px", threshold: 0 }
+      );
+
+      for (const el of targets.values()) {
+        observer.observe(el);
+      }
+    }
+
+    const onScrollOrResize = () => {
+      if (scrollRaf !== null) return;
+      scrollRaf = window.requestAnimationFrame(() => {
+        scrollRaf = null;
+        applyActiveState();
+      });
+    };
+
+    window.addEventListener("scroll", onScrollOrResize, { passive: true });
+    window.addEventListener("resize", onScrollOrResize, { passive: true });
+
+    function computePreviewY(tick: HTMLElement): number {
+      const railRect = rail.getBoundingClientRect();
+      const tickRect = tick.getBoundingClientRect();
+      const cardHeight = preview!.offsetHeight;
+      const tickCenterRel = tickRect.top - railRect.top + tickRect.height / 2;
+      const desiredViewportTop = railRect.top + tickCenterRel - cardHeight / 2;
+      const maxTop = Math.max(
+        VIEWPORT_PADDING,
+        window.innerHeight - cardHeight - VIEWPORT_PADDING
+      );
+      const clampedViewportTop = Math.min(
+        maxTop,
+        Math.max(VIEWPORT_PADDING, desiredViewportTop)
+      );
+      return clampedViewportTop - railRect.top;
+    }
+
+    function showPreview(tick: HTMLAnchorElement) {
+      const title = tick.dataset.title ?? "";
+      const summary = tick.dataset.summary ?? "";
+      previewTitle!.textContent = title;
+      previewSummary!.textContent = summary;
+      previewSummary!.style.display = summary ? "" : "none";
+
+      const targetY = computePreviewY(tick);
+      preview!.setAttribute("aria-hidden", "false");
+      preview!.dataset.visible = "true";
+
+      if (!useAnim) {
+        preview!.style.visibility = "visible";
+        preview!.style.opacity = "1";
+        preview!.style.transform = `translateY(${targetY}px)`;
+        previewOpen = true;
+        return;
+      }
+
+      if (!previewOpen) {
+        previewOpen = true;
+        preview!.style.visibility = "visible";
+        utils.set(preview!, {
+          y: targetY,
+          x: -6,
+          opacity: 0,
+          scale: 0.97,
+        });
+        animate(preview!, {
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          duration: 200,
+          ease: "outExpo",
+        });
+      } else {
+        animate(preview!, {
+          y: targetY,
+          opacity: 1,
+          x: 0,
+          scale: 1,
+          duration: 180,
+          ease: "outExpo",
+        });
+      }
+    }
+
+    function hidePreview() {
+      if (!previewOpen) return;
+      previewOpen = false;
+      preview!.setAttribute("aria-hidden", "true");
+      delete preview!.dataset.visible;
+
+      if (!useAnim) {
+        preview!.style.visibility = "hidden";
+        preview!.style.opacity = "0";
+        return;
+      }
+
+      animate(preview!, {
+        opacity: 0,
+        x: -4,
+        scale: 0.98,
+        duration: 140,
+        ease: "outQuad",
+        onComplete: () => {
+          if (previewOpen) return;
+          preview!.style.visibility = "hidden";
+        },
+      });
+    }
+
+    function setHoveredIndex(index: number | null) {
+      hoveredIndex = index;
+      ticks.forEach((tick, i) => {
+        if (i === index || i === focusedIndex) {
+          tick.dataset.hovered = "true";
+        } else {
+          delete tick.dataset.hovered;
+        }
+      });
+    }
+
+    const onRailPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      pointerY = event.clientY;
+      updateBarWidths();
+    };
+
+    const onRailPointerLeave = () => {
+      pointerY = null;
+      setHoveredIndex(null);
+      updateBarWidths();
+      if (focusedIndex !== null) {
+        showPreview(ticks[focusedIndex]);
+      } else {
+        hidePreview();
+      }
+    };
+
+    rail.addEventListener("pointermove", onRailPointerMove);
+    rail.addEventListener("pointerleave", onRailPointerLeave);
+
+    const tickCleanups: Array<() => void> = [];
+
+    ticks.forEach((tick, index) => {
+      const onPointerEnter = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        pointerY = event.clientY;
+        setHoveredIndex(index);
+        updateBarWidths();
+        showPreview(tick);
+      };
+
+      const onFocus = () => {
+        focusedIndex = index;
+        setHoveredIndex(hoveredIndex);
+        updateBarWidths();
+        showPreview(tick);
+      };
+
+      const onBlur = (event: FocusEvent) => {
+        focusedIndex = null;
+        setHoveredIndex(hoveredIndex);
+        updateBarWidths();
+        const next = event.relatedTarget as Node | null;
+        if (!rail.contains(next) && hoveredIndex === null) {
+          hidePreview();
+        }
+      };
+
+      const onClick = (event: MouseEvent) => {
+        const id = tick.dataset.railTick;
+        if (!id) return;
+        const target = document.getElementById(id);
+        if (!target) return;
+        event.preventDefault();
+        target.scrollIntoView({
+          behavior: reducedMotion.matches ? "auto" : "smooth",
+          block: "start",
+        });
+      };
+
+      tick.addEventListener("pointerenter", onPointerEnter);
+      tick.addEventListener("focus", onFocus);
+      tick.addEventListener("blur", onBlur);
+      tick.addEventListener("click", onClick);
+
+      tickCleanups.push(() => {
+        tick.removeEventListener("pointerenter", onPointerEnter);
+        tick.removeEventListener("focus", onFocus);
+        tick.removeEventListener("blur", onBlur);
+        tick.removeEventListener("click", onClick);
+      });
+    });
+
+    // Compute initial active ticks synchronously so first paint is accurate
+    // before attaching spring animatables.
+    syncInitialVisibility();
+    if (useAnim) {
+      ticks.forEach((tick, i) => {
+        const id = tick.dataset.railTick ?? "";
+        const initialWidth = activeIds.has(id) ? WIDTH_ACTIVE : WIDTH_INACTIVE;
+        bars[i].style.width = `${initialWidth}px`;
+      });
+      barAnims = bars.map((bar) =>
+        createAnimatable(bar, {
+          width: { unit: "px", ease: spring(BAR_SPRING) },
+        })
+      );
+    }
+
+    cleanups.push(() => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", onScrollOrResize);
+      window.removeEventListener("resize", onScrollOrResize);
+      rail.removeEventListener("pointermove", onRailPointerMove);
+      rail.removeEventListener("pointerleave", onRailPointerLeave);
+      if (scrollRaf !== null) {
+        window.cancelAnimationFrame(scrollRaf);
+        scrollRaf = null;
+      }
+      for (const fn of tickCleanups) fn();
+    });
+  }
+
+  function init() {
+    destroy();
+    document
+      .querySelectorAll<HTMLElement>("[data-scroll-rail]")
+      .forEach(bind);
+  }
+
+  document.addEventListener("astro:before-swap", destroy);
+  document.addEventListener("astro:page-load", init);
+</script>

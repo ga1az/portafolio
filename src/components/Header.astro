@@ -2,7 +2,7 @@
 import { cn } from "../libs/utils";
 import { NAV } from "../constants";
 import type { Lang } from "../i18n/ui";
-import { ui } from "../i18n/ui";
+import { LANGUAGES, ui } from "../i18n/ui";
 import { isActivePath, localizePath, useTranslations } from "../i18n/utils";
 
 export type Props = {
@@ -16,7 +16,11 @@ const t = useTranslations(lang);
 const currentPath = Astro.url.pathname;
 ---
 
-<header class="flex space-x-2 text-lg">
+<header
+  class="sticky top-0 z-30 -mx-4 px-4 pt-6 pb-4 sm:pt-10 sm:pb-4 bg-[#111111]/85 backdrop-blur-md site-header flex space-x-2 text-lg"
+  data-site-header
+  data-scrolled="false"
+>
   {
     NAV.map((item) => {
       const href = localizePath(lang, item.href);
@@ -34,16 +38,61 @@ const currentPath = Astro.url.pathname;
     })
   }
 
-  {/* The other edition of this page, as its code. Sits apart from the sections on purpose. */}
-  <a
-    class="ml-auto self-center cursor-pointer text-sm font-medium tracking-[0.08em] text-[#EEEEE2]/60 hover:text-[#EEEEE2] transition-all uppercase"
-    href={switchTarget.href}
-    hreflang={switchTarget.lang}
-    lang={switchTarget.lang}
-    title={ui[switchTarget.lang]["lang.readIn"]}
-    aria-label={ui[switchTarget.lang]["lang.readIn"]}
-    data-set-lang={switchTarget.lang}
-  >
-    {switchTarget.lang}
-  </a>
+  {/* Global language switcher: active language vs clickable alternate. */}
+  <div class="ml-auto self-center flex items-center gap-1.5 text-xs font-medium tracking-[0.08em] uppercase">
+    {
+      LANGUAGES.map((code, i) => (
+        <>
+          {i > 0 && (
+            <span class="text-[#EEEEE2]/25 select-none" aria-hidden="true">
+              /
+            </span>
+          )}
+          {code === lang ? (
+            <span class="text-[#EEEEE2]" aria-current="true">
+              {code}
+            </span>
+          ) : (
+            <a
+              class="cursor-pointer text-[#EEEEE2]/45 hover:text-[#EEEEE2] transition-colors"
+              href={switchTarget.href}
+              hreflang={switchTarget.lang}
+              lang={switchTarget.lang}
+              title={ui[switchTarget.lang]["lang.readIn"]}
+              aria-label={ui[switchTarget.lang]["lang.readIn"]}
+              data-set-lang={switchTarget.lang}
+            >
+              {code}
+            </a>
+          )}
+        </>
+      ))
+    }
+  </div>
 </header>
+
+<script>
+  let cleanup: (() => void) | null = null;
+
+  function initHeader() {
+    cleanup?.();
+    cleanup = null;
+
+    const header = document.querySelector<HTMLElement>("[data-site-header]");
+    if (!header) return;
+
+    const sync = () => {
+      header.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    cleanup = () => window.removeEventListener("scroll", sync);
+  }
+
+  document.addEventListener("astro:page-load", initHeader);
+  document.addEventListener("astro:before-swap", () => {
+    cleanup?.();
+    cleanup = null;
+  });
+</script>

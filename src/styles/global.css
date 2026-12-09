@@ -404,3 +404,150 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
     margin-left: 0;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Sticky header scrolled state (Header.astro).
+--------------------------------------------------------------------------- */
+
+.site-header {
+  border-bottom: 1px solid transparent;
+  transition: border-color 200ms ease;
+}
+
+.site-header[data-scrolled="true"] {
+  border-bottom-color: rgb(238 238 226 / 0.1);
+}
+
+/* ---------------------------------------------------------------------------
+   Floating scroll-minimap rail (ScrollRail.astro).
+
+   Sits in the left gutter outside the max-w-3xl column on screens >= 960px.
+   CSS owns layout, colors, and a hover/focus width fallback when scripts are
+   off or reduced motion is preferred; when the script boots with motion
+   enabled it flags <html data-rail-anim> and springs tick widths via anime.js.
+--------------------------------------------------------------------------- */
+
+@layer base {
+  [data-rail-target] {
+    scroll-margin-top: 5rem;
+  }
+
+  .prose :is(h1, h2, h3, h4)[id] {
+    scroll-margin-top: 6rem;
+  }
+}
+
+.scroll-rail {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: max(1rem, calc(50% - 24rem - 4.25rem));
+  transform: translateY(-50%);
+  z-index: 30;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.25rem 0;
+}
+
+@media (min-width: 960px) {
+  .scroll-rail {
+    display: flex;
+  }
+}
+
+.scroll-rail-tick {
+  display: flex;
+  align-items: center;
+  width: 34px;
+  height: 14px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.scroll-rail-tick:focus-visible {
+  outline: none;
+}
+
+.scroll-rail-tick:focus-visible .scroll-rail-bar {
+  background-color: #eeeee2;
+  box-shadow:
+    0 0 0 2px #111111,
+    0 0 0 3.5px rgb(238 238 226 / 0.55);
+}
+
+.scroll-rail-bar {
+  display: block;
+  width: 14px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background-color: rgba(238, 238, 226, 0.24);
+  transition: background-color 180ms ease-out;
+  will-change: width;
+}
+
+.scroll-rail-tick[data-active="true"] .scroll-rail-bar {
+  background-color: rgba(238, 238, 226, 0.85);
+}
+
+.scroll-rail-tick[data-hovered="true"] .scroll-rail-bar {
+  background-color: #eeeee2;
+}
+
+/* CSS-only width transitions when anime.js is not driving the bars. */
+html:not([data-rail-anim]) .scroll-rail-bar {
+  transition:
+    width 180ms ease-out,
+    background-color 180ms ease-out;
+}
+
+html:not([data-rail-anim]) .scroll-rail-tick[data-active="true"] .scroll-rail-bar {
+  width: 22px;
+}
+
+html:not([data-rail-anim]) .scroll-rail-tick:focus-visible .scroll-rail-bar {
+  width: 30px;
+}
+
+@media (hover: hover) {
+  .scroll-rail-tick:hover .scroll-rail-bar {
+    background-color: #eeeee2;
+  }
+
+  html:not([data-rail-anim]) .scroll-rail-tick:hover .scroll-rail-bar {
+    width: 30px;
+  }
+
+  html:not([data-rail-anim]) .scroll-rail-tick:hover + .scroll-rail-tick .scroll-rail-bar,
+  html:not([data-rail-anim]) .scroll-rail-tick:has(+ .scroll-rail-tick:hover) .scroll-rail-bar {
+    width: 22px;
+  }
+}
+
+.scroll-rail-preview {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 0;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+html:not([data-rail-anim]) .scroll-rail-preview {
+  transition:
+    opacity 160ms ease-out,
+    visibility 160ms ease-out;
+}
+
+html:not([data-rail-anim]) .scroll-rail-preview[data-visible="true"] {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header,
+  .scroll-rail-bar,
+  .scroll-rail-preview {
+    transition: none !important;
+  }
+}
