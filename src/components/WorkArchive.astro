@@ -1,22 +1,25 @@
 ---
 import { getCollection } from "astro:content";
 import WorkCard from "./WorkCard.astro";
+import ScrollRail from "./ScrollRail.astro";
 import type { Lang } from "../i18n/ui";
-import { useTranslations } from "../i18n/utils";
+import { useTranslations, workSlug } from "../i18n/utils";
 
-/**
- * The work archive. Only the frame is translated: project descriptions and
- * write-ups are English-only content, so the Spanish page lists the same
- * entries and links to the same /works/ pages.
- */
+/** The work archive for one language. */
 export type Props = { lang: Lang };
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 
-const works = (await getCollection("work")).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime()
-);
+const works = (
+  await getCollection("work", (work) => work.data.language === lang)
+).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const railItems = works.map((work) => ({
+  id: `work-${workSlug(work)}`,
+  title: work.data.title,
+  summary: work.data.description,
+}));
 ---
 
 <div class="mt-10 sm:mt-20 space-y-10">
@@ -25,5 +28,13 @@ const works = (await getCollection("work")).sort(
   >
     {t("works.title")}
   </h1>
-  {works.map((work) => <WorkCard work={work} />)}
+  {
+    works.map((work) => (
+      <div id={`work-${workSlug(work)}`} class="scroll-mt-24" data-rail-target>
+        <WorkCard work={work} lang={lang} />
+      </div>
+    ))
+  }
 </div>
+
+<ScrollRail items={railItems} label={t("rail.label")} />

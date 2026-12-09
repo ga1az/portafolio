@@ -47,13 +47,14 @@ const en = {
   "home.preview.works": "Recent work",
   "home.preview.worksCount": "{n} projects",
 
-  // Year band on the archive. The link points at the other language's
-  // archive, and its label names that language — kept from the original.
-  "blog.otherArchive": "spanish reads",
   "works.title": "Works",
+  "work.live": "Live",
 
   // Accessible name of the social-links dock in the footer.
   "footer.social": "Social links",
+
+  // Accessible name of the floating scroll-minimap rail on archive pages.
+  "rail.label": "Quick navigation",
 
   "notFound.title": "Page not found",
   "notFound.body": "The link may be broken, or the page may have moved.",
@@ -91,10 +92,11 @@ const es: Record<UIKey, string> = {
   "home.preview.works": "Trabajo reciente",
   "home.preview.worksCount": "{n} proyectos",
 
-  "blog.otherArchive": "english reads",
   "works.title": "Proyectos",
+  "work.live": "Ver sitio",
 
   "footer.social": "Redes",
+  "rail.label": "Navegación rápida",
 
   "notFound.title": "Página no encontrada",
   "notFound.body": "El link puede estar roto o la página se movió.",

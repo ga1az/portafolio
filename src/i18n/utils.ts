@@ -52,3 +52,12 @@ export function findTranslation<T extends Translatable>(entry: T, all: T[]) {
       candidate.data.date.getTime() === entry.data.date.getTime()
   );
 }
+
+/**
+ * Normalizes an Astro glob entry ID for a work item to its clean folder slug.
+ * Astro 7's glob loader produces `"foo"` for `foo/index.md` and `"foo/indexes"`
+ * for `foo/index.es.md` (github-slugger strips the dot in `index.es`).
+ */
+export function workSlug(entry: { id: string }): string {
+  return entry.id.replace(/\/index(\.?es)?$/, "").replace(/\.es$/, "");
+}

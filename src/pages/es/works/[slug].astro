@@ -1,0 +1,29 @@
+---
+import { getCollection } from "astro:content";
+import WorkDetail from "../../../components/WorkDetail.astro";
+import { workSlug } from "../../../i18n/utils";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("work");
+  const enSlugs = new Set(
+    entries.filter((w) => w.data.language === "en").map(workSlug)
+  );
+
+  return entries
+    .filter((w) => w.data.language === "es")
+    .map((entry) => {
+      const slug = workSlug(entry);
+      const alternate = enSlugs.has(slug)
+        ? { lang: "en" as const, href: `/works/${slug}` }
+        : undefined;
+      return {
+        params: { slug },
+        props: { entry, alternate },
+      };
+    });
+}
+
+const { entry, alternate } = Astro.props;
+---
+
+<WorkDetail entry={entry} alternate={alternate} />

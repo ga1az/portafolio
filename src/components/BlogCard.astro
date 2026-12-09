@@ -18,16 +18,7 @@ const href = `/blog/${post.id}`;
     <a class="cursor-pointer block w-fit" href={href} title={description}>
       <span class="text-2xl">{title}</span>
     </a>
-    <p class="text-[#EEEEE2]/60">
-      {
-        language === "en" && (
-          <span class="uppercase bg-[#EEEEE2] text-[#111111] pl-1 mr-1 text-xs">
-            english
-          </span>
-        )
-      }
-      {description}
-    </p>
+    <p class="text-[#EEEEE2]/60">{description}</p>
     <a
       class="cursor-pointer block w-fit mb-4 hover:pl-2 group-hover:pl-2 transition-all"
       href={href}

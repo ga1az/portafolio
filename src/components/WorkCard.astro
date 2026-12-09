@@ -1,13 +1,17 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import type { Lang } from "../i18n/ui";
+import { localizePath, workSlug } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
 export type Props = {
   work: CollectionEntry<"work">;
+  lang: Lang;
 };
 
-const { work } = Astro.props;
+const { work, lang } = Astro.props;
 const { title, description, tags, href, hasBlog, icon } = work.data;
+const detailHref = localizePath(lang, `/works/${workSlug(work)}`);
 
 // The outbound link gets the icon of where it goes, not a generic chain.
 const linkIcon = /github\.com/.test(href)
@@ -24,7 +28,7 @@ const linkIcon = /github\.com/.test(href)
     <div class="block w-fit">
       {
         hasBlog ? (
-          <a href={`/works/${work.id}`} class="flex items-center gap-2 group">
+          <a href={detailHref} class="flex items-center gap-2 group">
             <span class="text-2xl">{title}</span>
             <i class="ri-arrow-right-line font-bold group-hover:translate-x-1 transition-transform duration-300" />
           </a>

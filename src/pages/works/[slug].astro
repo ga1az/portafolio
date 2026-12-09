@@ -1,62 +1,29 @@
 ---
-import { getCollection, render } from "astro:content";
-import ArticleMedia from "../../components/ArticleMedia.astro";
-import BaseLayout from "../../layouts/BaseLayout.astro";
-import { formatDate } from "../../i18n/utils";
+import { getCollection } from "astro:content";
+import WorkDetail from "../../components/WorkDetail.astro";
+import { workSlug } from "../../i18n/utils";
 
 export async function getStaticPaths() {
   const entries = await getCollection("work");
-  return entries.map((entry) => ({
-    params: { slug: entry.id },
-    props: { entry },
-  }));
+  const esSlugs = new Set(
+    entries.filter((w) => w.data.language === "es").map(workSlug)
+  );
+
+  return entries
+    .filter((w) => w.data.language === "en")
+    .map((entry) => {
+      const slug = workSlug(entry);
+      const alternate = esSlugs.has(slug)
+        ? { lang: "es" as const, href: `/es/works/${slug}` }
+        : undefined;
+      return {
+        params: { slug },
+        props: { entry, alternate },
+      };
+    });
 }
 
-const { entry } = Astro.props;
-const { Content } = await render(entry);
-const ISODate = entry.data.date.toISOString();
-// Write-ups are English-only, so there is no alternate for this page.
-const lang = entry.data.language;
+const { entry, alternate } = Astro.props;
 ---
 
-<BaseLayout
-  title={entry.data.title}
-  description={entry.data.description}
-  article={{ tags: entry.data.tags, date: ISODate }}
-  lang={lang}
->
-  <h1 class="text-4xl mt-20">
-    {entry.data.title}
-  </h1>
-  <div class="text-[#EEEEE2]/60 mb-10 text-sm mt-2 flex flex-col space-y-1">
-    <div class="flex items-center space-x-2">
-      <i class="ri-calendar-line"></i>
-      <time datetime={ISODate}>{formatDate(entry.data.date, lang)}</time>
-    </div>
-    <div class="flex items-center space-x-2">
-      <i class="ri-price-tag-3-line"></i>
-      <span>
-        {entry.data.tags.join(" - ")}
-      </span>
-    </div>
-    {
-      entry.data.href && (
-        <a
-          class="flex items-center space-x-2 w-fit hover:text-[#EEEEE2] transition-all"
-          href={entry.data.href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <i class="ri-external-link-line" />
-          <span>Live</span>
-        </a>
-      )
-    }
-  </div>
-  <article
-    class="prose max-w-none mb-10 prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-2xl prose-h1:mt-10 prose-h1:mb-3 prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-3 prose-h3:text-lg prose-h3:mt-8 prose-h3:mb-2 prose-a:font-medium prose-a:underline-offset-4 prose-blockquote:not-italic prose-blockquote:font-normal prose-code:before:content-none prose-code:after:content-none"
-  >
-    <Content />
-  </article>
-  <ArticleMedia />
-</BaseLayout>
+<WorkDetail entry={entry} alternate={alternate} />
