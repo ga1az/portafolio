@@ -19,5 +19,5 @@ export const NAV: readonly { key: UIKey; href: string }[] = [
 export const BUILDING = {
   name: "Striker",
   icon: "striker",
-  href: { en: "https://striker.tyrell.so/en", es: "https://striker.tyrell.so/es" },
+  href: { en: "https://tyrell.so/en/tyrell/striker", es: "https://tyrell.so/es/tyrell/striker" },
 } as const;

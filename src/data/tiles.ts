@@ -12,6 +12,7 @@ import type { ImageMetadata } from "astro";
 import favicon from "../../public/favicon.png";
 import superset from "../assets/tiles/superset.png";
 import striker from "../assets/tiles/striker.png";
+import vontrack from "../assets/tiles/vontrack.webp";
 
 /**
  * The little app-icon tile shown next to every project and post.
@@ -47,4 +48,5 @@ export const TILES: Record<string, Tile> = {
   portfolio: { kind: "image", bg: "#2FB2C8", src: favicon, title: "ga1az.com" },
   superset: { kind: "image", bg: "#1C1C1C", src: superset, title: "Superset", outline: true },
   striker: { kind: "image", bg: "#0B0C10", src: striker, title: "Striker", outline: true },
+  vontrack: { kind: "image", bg: "#1D2127", src: vontrack, title: "Vontrack", outline: true },
 };
