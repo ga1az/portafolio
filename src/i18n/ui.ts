@@ -23,22 +23,22 @@ const en = {
   "nav.works": "Works",
   "nav.blog": "Blog",
 
-  "home.hello": "Hello,",
-  "home.name": "I'm Sergio.",
-  "home.bio":
-    "I'm a software developer and open-source enthusiast with experience in fullstack development.",
-  // The second paragraph carries two inline links, so it is split around them.
-  "home.freeTime.before":
+  // Unified two-tone editorial intro on the home page, split around the
+  // interactive blog, portfolio, and Tyrell inline elements.
+  "home.intro.greeting": "Hello, I'm Sergio. ",
+  "home.intro.bio":
+    "I'm a software developer and open-source enthusiast with experience in fullstack development. ",
+  "home.intro.beforeBlog":
     "In my free time, I enjoy working on personal projects and sharing my learnings on my ",
-  "home.freeTime.blog": "blog",
-  "home.freeTime.between": ". You can check out my ",
-  "home.freeTime.works": "portfolio",
-  "home.freeTime.after": " to see my recent work.",
+  "home.intro.blog": "blog",
+  "home.intro.between": ". You can check out my ",
+  "home.intro.portfolio": "portfolio",
+  "home.intro.afterPortfolio": " to see my recent work. ",
+  "home.intro.building": "Right now I'm building ",
+  "home.intro.end": ".",
 
-  // Closing line of the intro: "Right now I'm building <Striker>."
-  "home.building": "Right now I'm building ",
-  // Tagline on the Striker hover card, in that site's own words.
-  "home.preview.building": "AI sales platform for commercial teams",
+  // Tagline on the Tyrell hover card, in that site's own words.
+  "home.preview.building": "Operating system for governed AI agents",
 
   // The hover cards on the two inline links above.
   "home.preview.posts": "Latest posts",
@@ -72,19 +72,19 @@ const es: Record<UIKey, string> = {
   "nav.works": "Proyectos",
   "nav.blog": "Blog",
 
-  "home.hello": "Hola,",
-  "home.name": "soy Sergio.",
-  "home.bio":
-    "Soy desarrollador de software y entusiasta del open source, con experiencia en desarrollo fullstack.",
-  "home.freeTime.before":
+  "home.intro.greeting": "Hola, soy Sergio. ",
+  "home.intro.bio":
+    "Soy desarrollador de software y entusiasta del open source, con experiencia en desarrollo fullstack. ",
+  "home.intro.beforeBlog":
     "En mi tiempo libre trabajo en proyectos personales y comparto lo que aprendo en mi ",
-  "home.freeTime.blog": "blog",
-  "home.freeTime.between": ". Puedes revisar mi ",
-  "home.freeTime.works": "portafolio",
-  "home.freeTime.after": " para ver mi trabajo reciente.",
+  "home.intro.blog": "blog",
+  "home.intro.between": ". Puedes revisar mi ",
+  "home.intro.portfolio": "portafolio",
+  "home.intro.afterPortfolio": " para ver mi trabajo reciente. ",
+  "home.intro.building": "Ahora mismo construyo ",
+  "home.intro.end": ".",
 
-  "home.building": "Ahora mismo construyo ",
-  "home.preview.building": "Plataforma de ventas con agentes de IA",
+  "home.preview.building": "Sistema operativo de agentes de IA gobernados",
 
   "home.preview.posts": "Últimos posts",
   "home.preview.postsCount": "{n} posts",

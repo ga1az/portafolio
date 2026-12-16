@@ -2,97 +2,223 @@
 import { cn } from "../libs/utils";
 import { NAV } from "../constants";
 import type { Lang } from "../i18n/ui";
-import { LANGUAGES, ui } from "../i18n/ui";
+import { ui } from "../i18n/ui";
 import { isActivePath, localizePath, useTranslations } from "../i18n/utils";
 
 export type Props = {
   lang: Lang;
   /** Where the language switch goes: same content when it exists. */
   switchTarget: { lang: Lang; href: string };
+  /** Hide nav links and sticky backdrop (used on the Home page). */
+  hideNav?: boolean;
 };
 
-const { lang, switchTarget } = Astro.props;
+const { lang, switchTarget, hideNav = false } = Astro.props;
 const t = useTranslations(lang);
 const currentPath = Astro.url.pathname;
+
+const langToken = switchTarget.lang.toUpperCase();
+const langSwitchClass =
+  "group lang-switch inline-flex items-center gap-[0.3em] cursor-pointer font-mono text-[11px] tracking-[0.08em] uppercase px-1 py-0.5 rounded-sm text-[#EEEEE2]/55 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 transition-colors";
+const langBracketClass =
+  "text-[#EEEEE2]/28 group-hover:text-[#EEEEE2]/60 group-focus-visible:text-[#EEEEE2]/60 transition-colors";
 ---
 
-<header
-  class="sticky top-0 z-30 -mx-4 px-4 pt-6 pb-4 sm:pt-10 sm:pb-4 bg-[#111111]/85 backdrop-blur-md site-header flex space-x-2 text-lg"
-  data-site-header
-  data-scrolled="false"
->
-  {
-    NAV.map((item) => {
-      const href = localizePath(lang, item.href);
-      return (
-        <a
-          class={cn(
-            "cursor-pointer hover:text-[#EEEEE2]/60 transition-all lowercase",
-            isActivePath(currentPath, href) && "text-[#EEEEE2]/60"
-          )}
-          href={href}
-        >
-          {t(item.key)}
-        </a>
-      );
-    })
-  }
+{
+  hideNav ? (
+    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2">
+      <div
+        class="header-status inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] tabular-nums select-none"
+        data-header-status
+        data-mode="clock"
+        aria-hidden="true"
+      >
+        <span class="header-status-dot"></span>
+        <span class="header-status-readout">
+          <span class="header-status-layer header-status-clock" data-header-clock>
+            SCL · --:--
+          </span>
+          <span class="header-status-layer header-status-telemetry" data-header-telemetry>
+            yaw 0° · pitch 0°
+          </span>
+        </span>
+      </div>
 
-  {/* Global language switcher: active language vs clickable alternate. */}
-  <div class="ml-auto self-center flex items-center gap-1.5 text-xs font-medium tracking-[0.08em] uppercase">
-    {
-      LANGUAGES.map((code, i) => (
-        <>
-          {i > 0 && (
-            <span class="text-[#EEEEE2]/25 select-none" aria-hidden="true">
-              /
-            </span>
-          )}
-          {code === lang ? (
-            <span class="text-[#EEEEE2]" aria-current="true">
-              {code}
-            </span>
-          ) : (
-            <a
-              class="cursor-pointer text-[#EEEEE2]/45 hover:text-[#EEEEE2] transition-colors"
-              href={switchTarget.href}
-              hreflang={switchTarget.lang}
-              lang={switchTarget.lang}
-              title={ui[switchTarget.lang]["lang.readIn"]}
-              aria-label={ui[switchTarget.lang]["lang.readIn"]}
-              data-set-lang={switchTarget.lang}
-            >
-              {code}
-            </a>
-          )}
-        </>
-      ))
-    }
-  </div>
-</header>
+      <a
+        class={langSwitchClass}
+        href={switchTarget.href}
+        hreflang={switchTarget.lang}
+        lang={switchTarget.lang}
+        title={ui[switchTarget.lang]["lang.readIn"]}
+        aria-label={ui[switchTarget.lang]["lang.readIn"]}
+        data-set-lang={switchTarget.lang}
+        data-lang-switch
+      >
+        <span class={langBracketClass} aria-hidden="true">[</span>
+        <span class="inline-block min-w-[2ch] text-center" data-lang-token={langToken}>
+          {langToken}
+        </span>
+        <span class={langBracketClass} aria-hidden="true">]</span>
+      </a>
+    </header>
+  ) : (
+    <header
+      class="sticky top-0 z-30 -mx-4 px-4 pt-6 pb-4 sm:pt-10 sm:pb-4 bg-[#111111]/85 backdrop-blur-md site-header flex items-center space-x-2 text-lg"
+      data-site-header
+      data-scrolled="false"
+    >
+      {NAV.map((item) => {
+        const href = localizePath(lang, item.href);
+        return (
+          <a
+            class={cn(
+              "cursor-pointer hover:text-[#EEEEE2]/60 transition-all lowercase",
+              isActivePath(currentPath, href) && "text-[#EEEEE2]/60"
+            )}
+            href={href}
+          >
+            {t(item.key)}
+          </a>
+        );
+      })}
+
+      {/* Minimal bracketed language switch to the alternate locale. */}
+      <a
+        class={cn("ml-auto", langSwitchClass)}
+        href={switchTarget.href}
+        hreflang={switchTarget.lang}
+        lang={switchTarget.lang}
+        title={ui[switchTarget.lang]["lang.readIn"]}
+        aria-label={ui[switchTarget.lang]["lang.readIn"]}
+        data-set-lang={switchTarget.lang}
+        data-lang-switch
+      >
+        <span class={langBracketClass} aria-hidden="true">[</span>
+        <span class="inline-block min-w-[2ch] text-center" data-lang-token={langToken}>
+          {langToken}
+        </span>
+        <span class={langBracketClass} aria-hidden="true">]</span>
+      </a>
+    </header>
+  )
+}
 
 <script>
+  import { scrambleText } from "../libs/ascii-scramble";
+  import type { OrbitTelemetry } from "../libs/ascii-sculpture";
+
+  const SCL_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Santiago",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+
+  const TELEMETRY_HOLD_MS = 1200;
+  const CLOCK_REFRESH_MS = 10_000;
+
   let cleanup: (() => void) | null = null;
 
-  function initHeader() {
+  function teardownHeader() {
     cleanup?.();
     cleanup = null;
+  }
 
+  function initHeader() {
+    teardownHeader();
+
+    const cleanups: Array<() => void> = [];
+
+    // 1. Sticky scrolled hairline border on non-home pages.
     const header = document.querySelector<HTMLElement>("[data-site-header]");
-    if (!header) return;
+    if (header) {
+      const sync = () => {
+        header.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
+      };
 
-    const sync = () => {
-      header.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
+      sync();
+      window.addEventListener("scroll", sync, { passive: true });
+      cleanups.push(() => window.removeEventListener("scroll", sync));
+    }
+
+    // 2. Bracketed [ EN ] / [ ES ] hover scramble on all pages.
+    const langSwitch = document.querySelector<HTMLElement>("[data-lang-switch]");
+    const langTokenEl = langSwitch?.querySelector<HTMLElement>("[data-lang-token]");
+    const langTarget = langTokenEl?.dataset.langToken;
+    if (langSwitch && langTokenEl && langTarget) {
+      let cancelScramble: (() => void) | null = null;
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        cancelScramble = scrambleText(langTokenEl, langTarget, 160);
+      };
+
+      langSwitch.addEventListener("pointerenter", onEnter);
+      cleanups.push(() => {
+        langSwitch.removeEventListener("pointerenter", onEnter);
+        cancelScramble?.();
+        cancelScramble = null;
+      });
+    }
+
+    // 3. Home live SCL clock + Roman pillar orbit telemetry swap.
+    const statusEl = document.querySelector<HTMLElement>("[data-header-status]");
+    const clockEl = statusEl?.querySelector<HTMLElement>("[data-header-clock]");
+    const telemetryEl = statusEl?.querySelector<HTMLElement>("[data-header-telemetry]");
+    if (statusEl && clockEl && telemetryEl) {
+      const updateClock = () => {
+        clockEl.textContent = `SCL · ${SCL_FORMATTER.format(new Date())}`;
+      };
+
+      updateClock();
+      const clockInterval = window.setInterval(updateClock, CLOCK_REFRESH_MS);
+
+      const onVisibilityChange = () => {
+        if (!document.hidden) updateClock();
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+
+      let holdTimer: number | null = null;
+      const clearHoldTimer = () => {
+        if (holdTimer !== null) {
+          window.clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+      };
+
+      const onPillarOrbit = (event: Event) => {
+        const detail = (event as CustomEvent<OrbitTelemetry>).detail;
+        if (!detail) return;
+
+        const yaw = Math.round(detail.yawDeg);
+        const pitch = Math.round(detail.pitchDeg);
+        telemetryEl.textContent = `yaw ${yaw}° · pitch ${pitch}°`;
+        statusEl.dataset.mode = "telemetry";
+
+        clearHoldTimer();
+        if (!detail.dragging) {
+          holdTimer = window.setTimeout(() => {
+            holdTimer = null;
+            updateClock();
+            statusEl.dataset.mode = "clock";
+          }, TELEMETRY_HOLD_MS);
+        }
+      };
+
+      window.addEventListener("pillar:orbit", onPillarOrbit);
+
+      cleanups.push(() => {
+        window.clearInterval(clockInterval);
+        clearHoldTimer();
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        window.removeEventListener("pillar:orbit", onPillarOrbit);
+      });
+    }
+
+    cleanup = () => {
+      for (const fn of cleanups) fn();
     };
-
-    sync();
-    window.addEventListener("scroll", sync, { passive: true });
-    cleanup = () => window.removeEventListener("scroll", sync);
   }
 
   document.addEventListener("astro:page-load", initHeader);
-  document.addEventListener("astro:before-swap", () => {
-    cleanup?.();
-    cleanup = null;
-  });
+  document.addEventListener("astro:before-swap", teardownHeader);
 </script>

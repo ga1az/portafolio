@@ -30,6 +30,8 @@ export type Props = {
    */
   autoLocale?: boolean;
   center?: boolean;
+  /** Hide the top navigation links (used on the home page). */
+  hideNav?: boolean;
 };
 
 const {
@@ -39,6 +41,7 @@ const {
   alternate,
   autoLocale = false,
   center = false,
+  hideNav = false,
 } = Astro.props;
 
 const t = useTranslations(lang);
@@ -70,7 +73,7 @@ const languageAlternates = alternate
   : undefined;
 ---
 
-<html lang={lang} class="scroll-smooth">
+<html lang={lang} class="scroll-smooth overflow-x-clip">
   <head>
     {
       /*
@@ -169,11 +172,12 @@ const languageAlternates = alternate
     <ClientRouter />
   </head>
   <body
-    class="max-w-3xl pb-6 sm:pb-16 mx-auto flex
-    flex-col min-h-[100dvh] px-4
-    bg-[#111111] text-[#EEEEE2]"
+    class={cn(
+      hideNav ? "max-w-5xl px-5 sm:px-8" : "max-w-3xl px-4",
+      "mx-auto flex flex-col min-h-[100dvh] bg-[#111111] text-[#EEEEE2]"
+    )}
   >
-    <Header lang={lang} switchTarget={switchTarget} />
+    <Header lang={lang} switchTarget={switchTarget} hideNav={hideNav} />
     <main class={cn("grow", center && "flex justify-center items-center")}>
       <slot />
     </main>

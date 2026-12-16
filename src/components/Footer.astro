@@ -15,17 +15,28 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 
 const LINKS = [
-  { label: "twitter", icon: "ri-twitter-fill", href: "https://twitter.com/Ga1az" },
-  { label: "github", icon: "ri-github-fill", href: "https://github.com/ga1az" },
   {
-    label: "linkedin",
+    handle: "@ga1az",
+    ariaLabel: "X (@ga1az)",
+    icon: "ri-twitter-x-fill",
+    href: "https://x.com/Ga1az",
+  },
+  {
+    handle: "github/ga1az",
+    ariaLabel: "GitHub (github/ga1az)",
+    icon: "ri-github-fill",
+    href: "https://github.com/ga1az",
+  },
+  {
+    handle: "in/sergio-galaz",
+    ariaLabel: "LinkedIn (in/sergio-galaz)",
     icon: "ri-linkedin-box-fill",
     href: "https://www.linkedin.com/in/sergio-galaz/",
   },
 ];
 ---
 
-<footer class="flex justify-center">
+<footer class="flex justify-center pt-8 pb-6 sm:pt-10 sm:pb-16">
   <nav class="dock" aria-label={t("footer.social")} data-dock>
     {
       LINKS.map((link) => (
@@ -33,13 +44,13 @@ const LINKS = [
           href={link.href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={link.label}
+          aria-label={link.ariaLabel}
           class="dock-item"
           data-dock-item
         >
           <i class:list={["dock-glyph", link.icon]} aria-hidden="true" data-glyph />
-          <span class="dock-label" aria-hidden="true">
-            {link.label}
+          <span class="dock-label" aria-hidden="true" data-dock-label={link.handle}>
+            {link.handle}
           </span>
         </a>
       ))
@@ -49,6 +60,7 @@ const LINKS = [
 
 <script>
   import { createAnimatable, spring } from "animejs";
+  import { scrambleText } from "../libs/ascii-scramble";
 
   /*
     Progressive enhancement over the CSS in global.css. With a real pointer
@@ -56,6 +68,7 @@ const LINKS = [
     toward a size set by its distance to the pointer (the one under it
     largest, the neighbours less) and slides a little away from it, the way
     the macOS Dock does. Everything springs back when the pointer leaves.
+    Hovering an item also runs a brief ASCII scramble on its handle tooltip.
   */
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
   const CAN_HOVER = window.matchMedia("(hover: hover)");
@@ -66,10 +79,15 @@ const LINKS = [
   // Overdamped: settles without bouncing.
   const SPRING = { mass: 0.1, stiffness: 150, damping: 12 };
 
-  function bind(dock: HTMLElement) {
-    if (dock.dataset.bound) return;
-    dock.dataset.bound = "";
+  let cleanupDock: (() => void) | null = null;
 
+  function teardown() {
+    cleanupDock?.();
+    cleanupDock = null;
+  }
+
+  function bind(dock: HTMLElement): () => void {
+    const cleanups: Array<() => void> = [];
     const items = Array.from(dock.querySelectorAll<HTMLElement>("[data-dock-item]"));
     const glyphs = items.map((item) => {
       const glyph = item.querySelector<HTMLElement>("[data-glyph]") ?? item;
@@ -101,18 +119,58 @@ const LINKS = [
       });
     };
 
-    dock.addEventListener("pointermove", (event) => {
+    const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType === "mouse") update(event.clientX);
+    };
+    const onPointerLeave = () => update(null);
+
+    dock.addEventListener("pointermove", onPointerMove);
+    dock.addEventListener("pointerleave", onPointerLeave);
+    cleanups.push(() => {
+      dock.removeEventListener("pointermove", onPointerMove);
+      dock.removeEventListener("pointerleave", onPointerLeave);
     });
-    dock.addEventListener("pointerleave", () => update(null));
+
+    for (const item of items) {
+      const labelEl = item.querySelector<HTMLElement>("[data-dock-label]");
+      const target = labelEl?.dataset.dockLabel;
+      if (!labelEl || !target) continue;
+
+      let cancelScramble: (() => void) | null = null;
+      const onItemEnter = (event: PointerEvent) => {
+        if (event.pointerType !== "mouse") return;
+        cancelScramble = scrambleText(labelEl, target, 180);
+      };
+
+      item.addEventListener("pointerenter", onItemEnter);
+      cleanups.push(() => {
+        item.removeEventListener("pointerenter", onItemEnter);
+        cancelScramble?.();
+        cancelScramble = null;
+      });
+    }
+
+    return () => {
+      for (const fn of cleanups) fn();
+    };
   }
 
   function init() {
+    teardown();
     if (REDUCED.matches || !CAN_HOVER.matches) return;
     document.documentElement.dataset.dockAnim = "on";
-    document.querySelectorAll<HTMLElement>("[data-dock]").forEach(bind);
+
+    const cleanups: Array<() => void> = [];
+    document.querySelectorAll<HTMLElement>("[data-dock]").forEach((dock) => {
+      cleanups.push(bind(dock));
+    });
+
+    cleanupDock = () => {
+      for (const fn of cleanups) fn();
+    };
   }
 
-  // ClientRouter swaps the document without a reload: bind per page.
+  // ClientRouter swaps the document without a reload: bind per page and tear down cleanly.
   document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", teardown);
 </script>
