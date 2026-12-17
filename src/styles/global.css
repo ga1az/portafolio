@@ -711,18 +711,8 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
 }
 
 /* ---------------------------------------------------------------------------
-   Header chrome: sticky border + Home live SCL clock / telemetry readout
-   (Header.astro).
+   Header chrome: Home live SCL clock / telemetry readout (Header.astro).
 --------------------------------------------------------------------------- */
-
-.site-header {
-  border-bottom: 1px solid transparent;
-  transition: border-color 200ms ease;
-}
-
-.site-header[data-scrolled="true"] {
-  border-bottom-color: rgb(238 238 226 / 0.1);
-}
 
 @keyframes header-status-pulse {
   0%,
@@ -917,15 +907,41 @@ html:not([data-rail-anim]) .scroll-rail-preview[data-visible="true"] {
   opacity: 1;
 }
 
+/* ---------------------------------------------------------------------------
+   Ultra-minimal archive pages (BlogArchive.astro, WorkArchive.astro).
+
+   Gallery focus-dimming rows (scoped to hover-capable pointers and disabled
+   under reduced motion).
+--------------------------------------------------------------------------- */
+
+.flat-archive-row {
+  transition: opacity 180ms ease;
+}
+
+@media (hover: hover) {
+  .flat-archive-list:hover .flat-archive-row {
+    opacity: 0.36;
+  }
+
+  .flat-archive-list .flat-archive-row:hover,
+  .flat-archive-list .flat-archive-row:focus-within {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .site-header,
   .header-status-dot,
   .header-status-layer,
   .lang-switch,
   .lang-switch span,
   .scroll-rail-bar,
-  .scroll-rail-preview {
+  .scroll-rail-preview,
+  .flat-archive-row {
     transition: none !important;
+  }
+
+  .flat-archive-list:hover .flat-archive-row {
+    opacity: 1;
   }
 
   .header-status-dot {

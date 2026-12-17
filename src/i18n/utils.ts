@@ -37,6 +37,49 @@ export const LOCALE: Record<Lang, { tag: string; og: string }> = {
 export const formatDate = (date: Date, lang: Lang) =>
   new Intl.DateTimeFormat(LOCALE[lang].tag, { dateStyle: "full" }).format(date);
 
+/**
+ * Lowercase 3-letter month abbreviation ("abr", "ago", "jul" in es;
+ * "apr", "aug", "jul" in en), stripping any trailing Intl period.
+ */
+export function formatMonthShort(date: Date, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALE[lang].tag, { month: "short" })
+    .format(date)
+    .replace(/\.$/, "")
+    .slice(0, 3)
+    .toLowerCase();
+}
+
+/**
+ * Concise editorial date ("14 abr 2026" in es, "Apr 14, 2026" in en),
+ * stripping any trailing period on Spanish month abbreviations.
+ */
+export function formatShortDate(date: Date, lang: Lang): string {
+  return new Intl.DateTimeFormat(LOCALE[lang].tag, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  })
+    .format(date)
+    .replace(/\./g, "");
+}
+
+/**
+ * Rough reading-time estimate in minutes (~220 wpm) from raw markdown body,
+ * stripping fenced code blocks, HTML tags, and markdown punctuation.
+ */
+export function readingTimeMinutes(body: string | undefined): number {
+  if (!body) return 1;
+  const plain = body
+    .replace(/```[\s\S]*?```|~~~[\s\S]*?~~~/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/<\/?[a-zA-Z][^>]*>/g, " ")
+    .replace(/[`#>*_~|-]+/g, " ")
+    .trim();
+  const wordCount = plain ? plain.split(/\s+/).length : 0;
+  return Math.max(1, Math.round(wordCount / 220));
+}
+
 type Translatable = { id: string; data: { date: Date; language: Lang } };
 
 /**

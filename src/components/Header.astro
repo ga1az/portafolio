@@ -1,21 +1,65 @@
 ---
-import { cn } from "../libs/utils";
-import { NAV } from "../constants";
+import { getCollection } from "astro:content";
 import type { Lang } from "../i18n/ui";
 import { ui } from "../i18n/ui";
-import { isActivePath, localizePath, useTranslations } from "../i18n/utils";
+import { localizePath, useTranslations } from "../i18n/utils";
 
 export type Props = {
   lang: Lang;
   /** Where the language switch goes: same content when it exists. */
   switchTarget: { lang: Lang; href: string };
-  /** Hide nav links and sticky backdrop (used on the Home page). */
+  /** Hide nav links and show telemetry header (used on the Home page). */
   hideNav?: boolean;
 };
 
 const { lang, switchTarget, hideNav = false } = Astro.props;
 const t = useTranslations(lang);
-const currentPath = Astro.url.pathname;
+
+type HeaderLink = { label: string; href: string };
+type ArchiveHeaderMeta = {
+  kind: "blog" | "works";
+  title: string;
+  count: string;
+};
+
+const normalizedPath =
+  Astro.url.pathname
+    .replace(/^\/(en|es)(?=\/|$)/, "")
+    .replace(/\/+$/, "") || "/";
+
+let backLink: HeaderLink = { label: "home", href: "/" };
+let siblingLink: HeaderLink | null = null;
+let archiveHeader: ArchiveHeaderMeta | null = null;
+
+if (normalizedPath === "/blog" || normalizedPath === "/blog/es") {
+  backLink = { label: t("nav.home"), href: localizePath(lang, "/") };
+  siblingLink = { label: t("nav.works"), href: localizePath(lang, "/works") };
+  if (!hideNav) {
+    const posts = await getCollection("blog", (e) => e.data.language === lang);
+    archiveHeader = {
+      kind: "blog",
+      title: t("nav.blog"),
+      count: String(posts.length).padStart(2, "0"),
+    };
+  }
+} else if (normalizedPath.startsWith("/blog/")) {
+  backLink = { label: t("nav.blog"), href: localizePath(lang, "/blog") };
+  siblingLink = { label: t("nav.works"), href: localizePath(lang, "/works") };
+} else if (normalizedPath === "/works") {
+  backLink = { label: t("nav.home"), href: localizePath(lang, "/") };
+  siblingLink = { label: t("nav.blog"), href: localizePath(lang, "/blog") };
+  if (!hideNav) {
+    const works = await getCollection("work", (e) => e.data.language === lang);
+    archiveHeader = {
+      kind: "works",
+      title: t("works.title"),
+      count: String(works.length).padStart(2, "0"),
+    };
+  }
+} else if (normalizedPath.startsWith("/works/")) {
+  backLink = { label: t("nav.works"), href: localizePath(lang, "/works") };
+  siblingLink = { label: t("nav.blog"), href: localizePath(lang, "/blog") };
+}
 
 const langToken = switchTarget.lang.toUpperCase();
 const langSwitchClass =
@@ -61,51 +105,152 @@ const langBracketClass =
         <span class={langBracketClass} aria-hidden="true">]</span>
       </a>
     </header>
-  ) : (
-    <header
-      class="sticky top-0 z-30 -mx-4 px-4 pt-6 pb-4 sm:pt-10 sm:pb-4 bg-[#111111]/85 backdrop-blur-md site-header flex items-center space-x-2 text-lg"
-      data-site-header
-      data-scrolled="false"
-    >
-      {NAV.map((item) => {
-        const href = localizePath(lang, item.href);
-        return (
-          <a
-            class={cn(
-              "cursor-pointer hover:text-[#EEEEE2]/60 transition-all lowercase",
-              isActivePath(currentPath, href) && "text-[#EEEEE2]/60"
-            )}
-            href={href}
+  ) : archiveHeader ? (
+    <header class="pt-6 sm:pt-10 pb-2 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <a
+          class="group inline-flex items-center justify-center text-[#EEEEE2]/45 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 rounded-sm px-1 py-1 -ml-1 transition-colors"
+          href={backLink.href}
+          aria-label={t("nav.home")}
+          title={t("nav.home")}
+        >
+          <svg
+            class="w-[16px] h-[12px] group-hover:-translate-x-0.5 transition-transform duration-200"
+            viewBox="0 0 16 12"
+            fill="currentColor"
+            aria-hidden="true"
           >
-            {t(item.key)}
-          </a>
-        );
-      })}
+            <rect x="5" y="1" width="1.6" height="1.6" />
+            <rect x="3" y="3" width="1.6" height="1.6" />
+            <rect x="1" y="5" width="1.6" height="1.6" />
+            <rect x="3.5" y="5" width="1.6" height="1.6" />
+            <rect x="6" y="5" width="1.6" height="1.6" />
+            <rect x="8.5" y="5" width="1.6" height="1.6" />
+            <rect x="11" y="5" width="1.6" height="1.6" opacity="0.72" />
+            <rect x="13.5" y="5" width="1.6" height="1.6" opacity="0.45" />
+            <rect x="3" y="7" width="1.6" height="1.6" />
+            <rect x="5" y="9" width="1.6" height="1.6" />
+          </svg>
+        </a>
 
-      {/* Minimal bracketed language switch to the alternate locale. */}
-      <a
-        class={cn("ml-auto", langSwitchClass)}
-        href={switchTarget.href}
-        hreflang={switchTarget.lang}
-        lang={switchTarget.lang}
-        title={ui[switchTarget.lang]["lang.readIn"]}
-        aria-label={ui[switchTarget.lang]["lang.readIn"]}
-        data-set-lang={switchTarget.lang}
-        data-lang-switch
-      >
-        <span class={langBracketClass} aria-hidden="true">[</span>
-        <span class="inline-block min-w-[2ch] text-center" data-lang-token={langToken}>
-          {langToken}
+        <span
+          class="inline-block relative w-[42px] h-[34px] sm:w-[46px] sm:h-[36px] shrink-0 select-none cursor-grab active:cursor-grabbing touch-none transition-transform duration-200 ease-out hover:scale-115 active:scale-120"
+          data-header-sculpture-stage
+          data-header-sculpture-target={archiveHeader.kind}
+          aria-hidden="true"
+        >
+          <canvas
+            class="size-full block cursor-grab active:cursor-grabbing touch-none"
+            data-header-sculpture
+            aria-hidden="true"
+          ></canvas>
         </span>
-        <span class={langBracketClass} aria-hidden="true">]</span>
+
+        <h1 class="inline-flex items-baseline gap-2 text-lg sm:text-[20px] font-normal tracking-[-0.015em] text-[#EEEEE2]">
+          <span>{archiveHeader.title}</span>
+          <span
+            class="font-mono text-[10.5px] text-[#EEEEE2]/26 -translate-y-1 tabular-nums"
+            aria-hidden="true"
+          >
+            {archiveHeader.count}
+          </span>
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-4 sm:gap-5 font-mono text-[11px] tracking-[0.04em] shrink-0">
+        {
+          siblingLink && (
+            <a
+              class="text-[#EEEEE2]/36 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] transition-colors lowercase"
+              href={siblingLink.href}
+            >
+              {siblingLink.label}
+            </a>
+          )
+        }
+
+        {/* Minimal bracketed language switch to the alternate locale. */}
+        <a
+          class={langSwitchClass}
+          href={switchTarget.href}
+          hreflang={switchTarget.lang}
+          lang={switchTarget.lang}
+          title={ui[switchTarget.lang]["lang.readIn"]}
+          aria-label={ui[switchTarget.lang]["lang.readIn"]}
+          data-set-lang={switchTarget.lang}
+          data-lang-switch
+        >
+          <span class={langBracketClass} aria-hidden="true">[</span>
+          <span class="inline-block min-w-[2ch] text-center" data-lang-token={langToken}>
+            {langToken}
+          </span>
+          <span class={langBracketClass} aria-hidden="true">]</span>
+        </a>
+      </div>
+    </header>
+  ) : (
+    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2 font-mono text-[11px] tracking-[0.04em]">
+      <a
+        class="group inline-flex items-center gap-2 text-[#EEEEE2]/40 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] transition-colors lowercase"
+        href={backLink.href}
+      >
+        <svg
+          class="w-[13px] h-[10px] group-hover:-translate-x-0.5 transition-transform duration-200"
+          viewBox="0 0 16 12"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="5" y="1" width="1.6" height="1.6" />
+          <rect x="3" y="3" width="1.6" height="1.6" />
+          <rect x="1" y="5" width="1.6" height="1.6" />
+          <rect x="3.5" y="5" width="1.6" height="1.6" />
+          <rect x="6" y="5" width="1.6" height="1.6" />
+          <rect x="8.5" y="5" width="1.6" height="1.6" />
+          <rect x="11" y="5" width="1.6" height="1.6" opacity="0.72" />
+          <rect x="13.5" y="5" width="1.6" height="1.6" opacity="0.45" />
+          <rect x="3" y="7" width="1.6" height="1.6" />
+          <rect x="5" y="9" width="1.6" height="1.6" />
+        </svg>
+        <span>{backLink.label}</span>
       </a>
+
+      <div class="flex items-center gap-4 sm:gap-5">
+        {
+          siblingLink && (
+            <a
+              class="text-[#EEEEE2]/36 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] transition-colors lowercase"
+              href={siblingLink.href}
+            >
+              {siblingLink.label}
+            </a>
+          )
+        }
+
+        {/* Minimal bracketed language switch to the alternate locale. */}
+        <a
+          class={langSwitchClass}
+          href={switchTarget.href}
+          hreflang={switchTarget.lang}
+          lang={switchTarget.lang}
+          title={ui[switchTarget.lang]["lang.readIn"]}
+          aria-label={ui[switchTarget.lang]["lang.readIn"]}
+          data-set-lang={switchTarget.lang}
+          data-lang-switch
+        >
+          <span class={langBracketClass} aria-hidden="true">[</span>
+          <span class="inline-block min-w-[2ch] text-center" data-lang-token={langToken}>
+            {langToken}
+          </span>
+          <span class={langBracketClass} aria-hidden="true">]</span>
+        </a>
+      </div>
     </header>
   )
 }
 
 <script>
   import { scrambleText } from "../libs/ascii-scramble";
-  import type { OrbitTelemetry } from "../libs/ascii-sculpture";
+  import { mountAsciiSculpture, type OrbitTelemetry } from "../libs/ascii-sculpture";
 
   const SCL_FORMATTER = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/Santiago",
@@ -129,19 +274,7 @@ const langBracketClass =
 
     const cleanups: Array<() => void> = [];
 
-    // 1. Sticky scrolled hairline border on non-home pages.
-    const header = document.querySelector<HTMLElement>("[data-site-header]");
-    if (header) {
-      const sync = () => {
-        header.dataset.scrolled = window.scrollY > 8 ? "true" : "false";
-      };
-
-      sync();
-      window.addEventListener("scroll", sync, { passive: true });
-      cleanups.push(() => window.removeEventListener("scroll", sync));
-    }
-
-    // 2. Bracketed [ EN ] / [ ES ] hover scramble on all pages.
+    // 1. Bracketed [ EN ] / [ ES ] hover scramble on all pages.
     const langSwitch = document.querySelector<HTMLElement>("[data-lang-switch]");
     const langTokenEl = langSwitch?.querySelector<HTMLElement>("[data-lang-token]");
     const langTarget = langTokenEl?.dataset.langToken;
@@ -160,7 +293,7 @@ const langBracketClass =
       });
     }
 
-    // 3. Home live SCL clock + Roman pillar orbit telemetry swap.
+    // 2. Home live SCL clock + Roman pillar orbit telemetry swap.
     const statusEl = document.querySelector<HTMLElement>("[data-header-status]");
     const clockEl = statusEl?.querySelector<HTMLElement>("[data-header-clock]");
     const telemetryEl = statusEl?.querySelector<HTMLElement>("[data-header-telemetry]");
@@ -211,6 +344,30 @@ const langBracketClass =
         clearHoldTimer();
         document.removeEventListener("visibilitychange", onVisibilityChange);
         window.removeEventListener("pillar:orbit", onPillarOrbit);
+      });
+    }
+
+    // 3. Archive header live 360°-draggable micro 3D ASCII Book/Folder.
+    const headerSculptureStage = document.querySelector<HTMLElement>(
+      "[data-header-sculpture-stage]"
+    );
+    const headerSculptureCanvas =
+      headerSculptureStage?.querySelector<HTMLCanvasElement>("[data-header-sculpture]");
+    const headerSculptureTarget = headerSculptureStage?.dataset.headerSculptureTarget;
+    if (
+      headerSculptureStage &&
+      headerSculptureCanvas &&
+      (headerSculptureTarget === "blog" || headerSculptureTarget === "works")
+    ) {
+      const sculpture = mountAsciiSculpture({
+        canvas: headerSculptureCanvas,
+        container: headerSculptureStage,
+        initialTarget: headerSculptureTarget,
+        renderMode: "micro",
+        zoom: 1.55,
+      });
+      cleanups.push(() => {
+        sculpture.destroy();
       });
     }
 

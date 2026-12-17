@@ -1,33 +1,37 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import { formatMonthShort } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
 export type Props = {
   post: CollectionEntry<"blog">;
+  showYear?: boolean;
 };
 
-const { post } = Astro.props;
-const { title, description, language, icon } = post.data;
+const { post, showYear = false } = Astro.props;
+const { title, description, language, icon, date } = post.data;
 const href = `/blog/${post.id}`;
+const year = date.getFullYear();
 ---
 
-<div class="group flex gap-4">
-  <Tile icon={icon} label={title} class="mt-1" />
-
-  <div class="min-w-0">
-    <a class="cursor-pointer block w-fit" href={href} title={description}>
-      <span class="text-2xl">{title}</span>
-    </a>
-    <p class="text-[#EEEEE2]/60">{description}</p>
-    <a
-      class="cursor-pointer block w-fit mb-4 hover:pl-2 group-hover:pl-2 transition-all"
-      href={href}
-      title={description}
-    >
-      <p>
-        <span>{language === "en" ? "Read" : "Leer"}</span>
-        <i class="ri-arrow-right-line"></i>
-      </p>
-    </a>
-  </div>
-</div>
+<a
+  href={href}
+  title={description}
+  class="flat-archive-row group grid grid-cols-[40px_20px_minmax(0,1fr)_auto] sm:grid-cols-[48px_20px_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5 sm:py-3 focus-visible:outline-none"
+>
+  <span class="font-mono text-[11px] tabular-nums text-[#EEEEE2]/28 select-none">
+    {showYear ? year : ""}
+  </span>
+  <Tile icon={icon} label={title} size="2xs" class="self-center" />
+  <span
+    class="flat-row-title text-[15.5px] sm:text-[16.5px] leading-[1.45] text-[#EEEEE2] group-hover:underline group-focus-visible:underline decoration-green-400/75 underline-offset-[5px] decoration-[1.5px]"
+  >
+    {title}
+  </span>
+  <time
+    datetime={date.toISOString()}
+    class="font-mono text-[11px] tabular-nums text-[#EEEEE2]/30 group-hover:text-[#EEEEE2]/60 group-focus-visible:text-[#EEEEE2]/60 transition-colors whitespace-nowrap"
+  >
+    {formatMonthShort(date, language)}
+  </time>
+</a>

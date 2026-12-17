@@ -1,56 +1,82 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import type { Lang } from "../i18n/ui";
-import { localizePath, workSlug } from "../i18n/utils";
+import { localizePath, useTranslations, workSlug } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
 export type Props = {
   work: CollectionEntry<"work">;
   lang: Lang;
+  showYear?: boolean;
 };
 
-const { work, lang } = Astro.props;
-const { title, description, tags, href, hasBlog, icon } = work.data;
+const { work, lang, showYear = false } = Astro.props;
+const t = useTranslations(lang);
+const { title, description, href, hasBlog, icon, date } = work.data;
 const detailHref = localizePath(lang, `/works/${workSlug(work)}`);
-
-// The outbound link gets the icon of where it goes, not a generic chain.
-const linkIcon = /github\.com/.test(href)
-  ? "ri-github-fill"
-  : /npmjs\.com/.test(href)
-    ? "ri-npmjs-fill"
-    : "ri-global-line";
+const primaryHref = hasBlog ? detailHref : href;
+const isExternalPrimary = !hasBlog && Boolean(href);
+const year = date.getFullYear();
 ---
 
-<div class="flex gap-4">
-  <Tile icon={icon} label={title} class="mt-1" />
+<div
+  class="flat-archive-row group relative grid grid-cols-[40px_20px_minmax(0,1fr)_auto] sm:grid-cols-[48px_20px_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5 sm:py-3"
+>
+  <span class="font-mono text-[11px] tabular-nums text-[#EEEEE2]/28 select-none">
+    {showYear ? year : ""}
+  </span>
 
-  <div class="min-w-0">
-    <div class="block w-fit">
-      {
-        hasBlog ? (
-          <a href={detailHref} class="flex items-center gap-2 group">
-            <span class="text-2xl">{title}</span>
-            <i class="ri-arrow-right-line font-bold group-hover:translate-x-1 transition-transform duration-300" />
-          </a>
-        ) : (
-          <span class="text-2xl">{title}</span>
-        )
-      }
-    </div>
-    <p class="text-[#EEEEE2]/60">{description}</p>
-    <p class="text-[#EEEEE2]/60">{tags.join(" · ")}</p>
-    {
-      href !== "" && (
-        <a
-          href={href}
-          class="inline-flex items-center gap-1.5 text-[#EEEEE2]/60 hover:text-[#EEEEE2] transition-all"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <i class={linkIcon} aria-hidden="true" />
-          <span>{href.replace("https://", "")}</span>
-        </a>
-      )
-    }
-  </div>
+  <Tile icon={icon} label={title} size="2xs" class="self-center" />
+
+  {
+    primaryHref ? (
+      <a
+        href={primaryHref}
+        target={isExternalPrimary ? "_blank" : undefined}
+        rel={isExternalPrimary ? "noopener noreferrer" : undefined}
+        title={description}
+        class="min-w-0 flex items-baseline gap-x-2.5 after:absolute after:inset-0 focus-visible:outline-none focus-visible:[&_.flat-row-title]:underline"
+      >
+        <span class="flat-row-title sm:shrink-0 text-[15.5px] sm:text-[16.5px] leading-[1.45] text-[#EEEEE2] group-hover:underline decoration-blue-400/75 underline-offset-[5px] decoration-[1.5px]">
+          {title}
+        </span>
+        <span class="hidden sm:block min-w-0 truncate text-[13.5px] sm:text-[14px] text-[#EEEEE2]/40">
+          {description}
+        </span>
+      </a>
+    ) : (
+      <span class="min-w-0 flex items-baseline gap-x-2.5" title={description}>
+        <span class="flat-row-title sm:shrink-0 text-[15.5px] sm:text-[16.5px] leading-[1.45] text-[#EEEEE2]">
+          {title}
+        </span>
+        <span class="hidden sm:block min-w-0 truncate text-[13.5px] sm:text-[14px] text-[#EEEEE2]/40">
+          {description}
+        </span>
+      </span>
+    )
+  }
+
+  {
+    href && hasBlog ? (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${title} (${t("work.live")})`}
+        title={href.replace("https://", "")}
+        class="relative z-10 font-mono text-xs text-[#EEEEE2]/30 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 rounded-sm px-1 transition-colors"
+      >
+        ↗
+      </a>
+    ) : href && !hasBlog ? (
+      <span
+        class="font-mono text-xs text-[#EEEEE2]/30 group-hover:text-[#EEEEE2] group-focus-within:text-[#EEEEE2] px-1 transition-colors"
+        aria-hidden="true"
+      >
+        ↗
+      </span>
+    ) : (
+      <span aria-hidden="true" />
+    )
+  }
 </div>

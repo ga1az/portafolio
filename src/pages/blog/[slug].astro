@@ -3,7 +3,12 @@ import { getCollection, render } from "astro:content";
 import ArticleMedia from "../../components/ArticleMedia.astro";
 import ScrollRail from "../../components/ScrollRail.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { findTranslation, formatDate, useTranslations } from "../../i18n/utils";
+import {
+  findTranslation,
+  formatShortDate,
+  readingTimeMinutes,
+  useTranslations,
+} from "../../i18n/utils";
 import { buildArticleRailItems } from "../../libs/article-rail";
 
 export async function getStaticPaths() {
@@ -21,6 +26,7 @@ const { Content, headings } = await render(entry);
 const ISODate = entry.data.date.toISOString();
 const lang = entry.data.language;
 const t = useTranslations(lang);
+const readMinutes = readingTimeMinutes(entry.body);
 const railItems = buildArticleRailItems(
   entry.data.title,
   entry.data.description,
@@ -40,20 +46,26 @@ const alternate = translation
   lang={lang}
   alternate={alternate}
 >
-  <h1 id="article-top" class="text-4xl mt-20 scroll-mt-24">
+  <h1
+    id="article-top"
+    class="text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[#EEEEE2] mt-10 sm:mt-16 mb-3 scroll-mt-24 leading-[1.22]"
+  >
     {entry.data.title}
   </h1>
-  <div class="text-[#EEEEE2]/60 mb-10 text-sm mt-2 flex flex-col space-y-1">
-    <div class="flex items-center space-x-2">
-      <i class="ri-calendar-line"></i>
-      <time datetime={ISODate}>{formatDate(entry.data.date, lang)}</time>
-    </div>
-    <div class="flex items-center space-x-2">
-      <i class="ri-price-tag-3-line"></i>
-      <span>
-        {entry.data.tags.join(" - ")}
-      </span>
-    </div>
+  <div
+    class="font-mono text-xs text-[#EEEEE2]/38 mb-10 sm:mb-12 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums"
+  >
+    <time datetime={ISODate}>{formatShortDate(entry.data.date, lang)}</time>
+    <span aria-hidden="true">·</span>
+    <span>{readMinutes} min</span>
+    {
+      entry.data.tags.length > 0 && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{entry.data.tags.map((tag) => tag.toLowerCase()).join(", ")}</span>
+        </>
+      )
+    }
   </div>
   <article
     class="prose max-w-none mb-10 prose-headings:font-semibold prose-headings:tracking-tight prose-h1:text-2xl prose-h1:mt-10 prose-h1:mb-3 prose-h2:text-2xl prose-h2:mt-10 prose-h2:mb-3 prose-h3:text-lg prose-h3:mt-8 prose-h3:mb-2 prose-a:font-medium prose-a:underline-offset-4 prose-blockquote:not-italic prose-blockquote:font-normal prose-code:before:content-none prose-code:after:content-none"
