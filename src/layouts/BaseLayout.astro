@@ -1,51 +1,56 @@
 ---
 import { SEO } from "astro-seo";
 import "remixicon/fonts/remixicon.css";
+import { ClientRouter } from "astro:transitions";
 import faviconImg from "../../public/favicon.png";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import PresenceStage from "../components/PresenceStage.astro";
 import { HEADER_IMAGE, SITE, SITE_NAME, TWITTER_ACCOUNT } from "../constants";
 import type { Lang } from "../i18n/ui";
-import { LOCALE, localizePath, otherLang, useTranslations } from "../i18n/utils";
-import Header from "../components/Header.astro";
-import Footer from "../components/Footer.astro";
-import PresenceStage from "../components/PresenceStage.astro";
+import {
+	LOCALE,
+	localizePath,
+	otherLang,
+	useTranslations,
+} from "../i18n/utils";
 import { cn } from "../libs/utils";
-import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
 
 export type Props = {
-  title?: string;
-  description?: string;
-  article?: { tags: string[]; date: string };
-  /** Language of the chrome AND the content. Defaults to the site default. */
-  lang?: Lang;
-  /**
-   * The same content in the other language, when it exists. Drives the
-   * hreflang tags and the language switch. Leave it out for single-language
-   * pages (work write-ups) and the switch falls back to the other home page.
-   */
-  alternate?: { lang: Lang; href: string };
-  /**
-   * Hub pages only: send visitors whose browser prefers the other language to
-   * `alternate` before first paint. Never set on content pages, so a shared
-   * link always opens what it points to.
-   */
-  autoLocale?: boolean;
-  center?: boolean;
-  /** Hide the top navigation links (used on the home page). */
-  hideNav?: boolean;
-  /** Hide the footer social dock (used on the home page where socials live inline in Hero). */
-  hideSocialDock?: boolean;
+	title?: string;
+	description?: string;
+	article?: { tags: string[]; date: string };
+	/** Language of the chrome AND the content. Defaults to the site default. */
+	lang?: Lang;
+	/**
+	 * The same content in the other language, when it exists. Drives the
+	 * hreflang tags and the language switch. Leave it out for single-language
+	 * pages (work write-ups) and the switch falls back to the other home page.
+	 */
+	alternate?: { lang: Lang; href: string };
+	/**
+	 * Hub pages only: send visitors whose browser prefers the other language to
+	 * `alternate` before first paint. Never set on content pages, so a shared
+	 * link always opens what it points to.
+	 */
+	autoLocale?: boolean;
+	center?: boolean;
+	/** Hide the top navigation links (used on the home page). */
+	hideNav?: boolean;
+	/** Hide the footer social dock (used on the home page where socials live inline in Hero). */
+	hideSocialDock?: boolean;
 };
 
 const {
-  title,
-  article,
-  lang = "en",
-  alternate,
-  autoLocale = false,
-  center = false,
-  hideNav = false,
-  hideSocialDock = hideNav,
+	title,
+	article,
+	lang = "en",
+	alternate,
+	autoLocale = false,
+	center = false,
+	hideNav = false,
+	hideSocialDock = hideNav,
 } = Astro.props;
 
 const t = useTranslations(lang);
@@ -55,26 +60,26 @@ const description = Astro.props.description ?? t("site.description");
 // the other language's home page.
 const other = otherLang(lang);
 const switchTarget = {
-  lang: other,
-  href: alternate?.href ?? localizePath(other, "/"),
+	lang: other,
+	href: alternate?.href ?? localizePath(other, "/"),
 };
 
 // Astro's static output uses directory URLs, and astro-seo builds the
 // canonical tag from Astro.url.pathname (which already carries the trailing
 // slash). hreflang must match the canonical form exactly.
 const absolute = (path: string) =>
-  new URL(path.endsWith("/") ? path : `${path}/`, SITE).href;
+	new URL(path.endsWith("/") ? path : `${path}/`, SITE).href;
 
 const languageAlternates = alternate
-  ? [
-      { hrefLang: lang, href: absolute(Astro.url.pathname) },
-      { hrefLang: alternate.lang, href: absolute(alternate.href) },
-      {
-        hrefLang: "x-default",
-        href: absolute(lang === "en" ? Astro.url.pathname : alternate.href),
-      },
-    ]
-  : undefined;
+	? [
+			{ hrefLang: lang, href: absolute(Astro.url.pathname) },
+			{ hrefLang: alternate.lang, href: absolute(alternate.href) },
+			{
+				hrefLang: "x-default",
+				href: absolute(lang === "en" ? Astro.url.pathname : alternate.href),
+			},
+		]
+	: undefined;
 ---
 
 <html lang={lang} class="scroll-smooth overflow-x-clip">
@@ -177,8 +182,8 @@ const languageAlternates = alternate
   </head>
   <body
     class={cn(
-      hideNav ? "max-w-5xl px-5 sm:px-8" : "max-w-3xl px-4",
-      "mx-auto flex flex-col min-h-[100dvh] bg-[#111111] text-[#EEEEE2]"
+      hideNav ? "max-w-3xl px-5 sm:px-8" : "max-w-3xl px-4",
+      "mx-auto flex flex-col min-h-dvh bg-[#111111] text-[#EEEEE2]"
     )}
   >
     <Header lang={lang} switchTarget={switchTarget} hideNav={hideNav} />
