@@ -590,13 +590,7 @@ describe("Home mobile viewport layout (no unnecessary vertical scroll)", () => {
     );
     expect(stageMatch).not.toBeNull();
     const stageClasses = stageMatch![1]!;
-    for (const cls of [
-      "flex-1",
-      "min-h-[160px]",
-      "max-h-[300px]",
-      "lg:h-[480px]",
-      "xl:h-[560px]",
-    ]) {
+    for (const cls of ["flex-1", "min-h-[160px]", "max-h-[300px]"]) {
       expect(stageClasses).toContain(cls);
     }
 
@@ -606,5 +600,32 @@ describe("Home mobile viewport layout (no unnecessary vertical scroll)", () => {
     expect(canvasMatch).not.toBeNull();
     expect(canvasMatch![1]!).toContain("absolute");
     expect(canvasMatch![1]!).toContain("inset-0");
+  });
+
+  test("Hero.astro keeps text at full navbar width and floats the pillar into the right gutter on wide screens", () => {
+    const heroSource = readFileSync(
+      resolve(import.meta.dir, "../src/components/Hero.astro"),
+      "utf8"
+    );
+
+    const sectionMatch = heroSource.match(/<section\b[^>]*class="([^"]*)"[^>]*>/);
+    expect(sectionMatch).not.toBeNull();
+    const sectionClasses = sectionMatch![1]!;
+
+    expect(sectionClasses).toContain("w-full");
+    expect(sectionClasses).not.toMatch(/lg:grid|lg:w-\[|50vw|76rem/);
+
+    // Editorial copy block spans the full centered column width without a narrower cap
+    const copyMatch = heroSource.match(
+      /<div\b[^>]*class="([^"]*z-10[^"]*)"[^>]*>\s*<h1\b/
+    );
+    expect(copyMatch).not.toBeNull();
+    expect(copyMatch![1]!).toContain("w-full");
+    expect(copyMatch![1]!).not.toContain("max-w-[42rem]");
+
+    // Wide-screen right-gutter positioning keeps the pillar outside the text/navbar column
+    expect(heroSource).toMatch(/@media\s*\(min-width:\s*1360px\)/);
+    expect(heroSource).toContain("--hero-gutter: calc(50vw - 30rem);");
+    expect(heroSource).toContain("left: calc(100% + (var(--hero-gutter-anchor) - var(--hero-stage-w)) / 2);");
   });
 });
