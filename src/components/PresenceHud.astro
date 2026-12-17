@@ -1,0 +1,110 @@
+---
+import type { Lang } from "../i18n/ui";
+import { useTranslations } from "../i18n/utils";
+
+/**
+ * Minimal inline pixel-ASCII site activity HUD (`◎ online · 👤 visitors`)
+ * rendered inside `Header.astro` immediately to the right of `[ EN ]` / `[ ES ]`.
+ *
+ * Hydrated and kept live across Astro View Transitions by the persistent
+ * `StageController` in `PresenceStage.astro`.
+ */
+export type Props = {
+  lang: Lang;
+};
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+
+<div
+  class="presence-hud-root inline-flex items-center pl-2.5 sm:pl-3.5 border-l border-[#EEEEE2]/12 shrink-0 invisible opacity-0 transition-opacity duration-300 motion-reduce:transition-none"
+  data-presence-hud-wrapper
+>
+  <div
+    class="presence-hud font-pixel inline-flex items-center gap-1.5 sm:gap-2 py-0.5 text-[12px] leading-none tracking-[0.04em] tabular-nums text-[#EEEEE2] select-none opacity-45 hover:opacity-95 focus-within:opacity-95 transition-opacity duration-300 ease-out motion-reduce:transition-none"
+    role="group"
+    aria-label={t("metrics.label")}
+    data-presence-hud
+  >
+    <span class="inline-flex items-center gap-1 sm:gap-1.5" data-presence-online-group>
+      <svg
+        class="presence-icon-online w-3 h-3 shrink-0"
+        viewBox="0 0 12 12"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="4" y="4" width="4" height="4" fill="rgba(74,222,128,0.16)" />
+        <rect x="4" y="3" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
+        <rect x="4" y="8" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
+        <rect x="3" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
+        <rect x="8" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
+        <rect x="5" y="5" width="2" height="2" fill="#4ade80" />
+        <g class="presence-beacon-rays motion-reduce:animate-none" fill="#4ade80">
+          <rect x="5" y="1" width="2" height="1" />
+          <rect x="5" y="10" width="2" height="1" />
+          <rect x="1" y="5" width="1" height="2" />
+          <rect x="10" y="5" width="1" height="2" />
+        </g>
+      </svg>
+      <span class="inline-block min-w-[1ch]" data-presence-online></span>
+    </span>
+
+    <span class="text-[#EEEEE2]/35 leading-none" aria-hidden="true">&middot;</span>
+
+    <span class="inline-flex items-center gap-1 sm:gap-1.5" data-presence-unique-group>
+      <svg
+        class="presence-icon-visitors w-3 h-3 shrink-0"
+        viewBox="0 0 12 12"
+        shape-rendering="crispEdges"
+        aria-hidden="true"
+      >
+        <rect x="4" y="2" width="4" height="3" fill="rgba(238,238,226,0.14)" />
+        <rect x="4" y="6" width="4" height="1" fill="rgba(238,238,226,0.14)" />
+        <rect x="3" y="7" width="6" height="3" fill="rgba(238,238,226,0.14)" />
+        <rect x="4" y="1" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="3" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="8" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="5" y="3" width="2" height="1" fill="#EEEEE2" fill-opacity="0.92" />
+        <rect x="4" y="5" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="2" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="8" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="2" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="9" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+        <rect x="2" y="10" width="8" height="1" fill="#EEEEE2" fill-opacity="0.55" />
+      </svg>
+      <span class="inline-block min-w-[1ch]" data-presence-unique></span>
+    </span>
+  </div>
+</div>
+
+<style>
+  @keyframes presence-beacon-pulse {
+    0%,
+    100% {
+      opacity: 0.22;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  .presence-icon-online {
+    filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.35));
+  }
+
+  .presence-icon-visitors {
+    filter: drop-shadow(0 0 3px rgba(238, 238, 226, 0.18));
+  }
+
+  .presence-beacon-rays {
+    animation: presence-beacon-pulse 2.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .presence-beacon-rays {
+      animation: none;
+      opacity: 0.45;
+    }
+  }
+</style>

@@ -7,36 +7,6 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Hero 3D ASCII sculpture stage (Hero.astro).
-
-   On desktop (md+), the stage floats on the right as a secondary sculptural
-   layer behind the right edge of the hero typography; a subtle left-edge mask
-   fades only the leftmost ~22% where long lines meet the stage so text stays
-   razor-sharp without hindering click-and-drag on the right.
---------------------------------------------------------------------------- */
-
-@media (min-width: 768px) {
-  .hero-sculpture-stage {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      rgb(0 0 0 / 0.28) 12%,
-      rgb(0 0 0 / 0.82) 22%,
-      #000 30%,
-      #000 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      rgb(0 0 0 / 0.28) 12%,
-      rgb(0 0 0 / 0.82) 22%,
-      #000 30%,
-      #000 100%
-    );
-  }
-}
-
-/* ---------------------------------------------------------------------------
    Footer dock (Footer.astro).
 
    The layout box is the old row of three 20px icons with an 8px gap: the
@@ -393,73 +363,6 @@
 }
 
 /* ---------------------------------------------------------------------------
-   Header chrome: Home live SCL clock / telemetry readout (Header.astro).
---------------------------------------------------------------------------- */
-
-@keyframes header-status-pulse {
-  0%,
-  100% {
-    opacity: 0.3;
-  }
-  50% {
-    opacity: 0.65;
-  }
-}
-
-.header-status-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  flex-shrink: 0;
-  background-color: rgb(238 238 226 / 0.5);
-  animation: header-status-pulse 3.6s ease-in-out infinite;
-  transition:
-    background-color 200ms ease,
-    opacity 200ms ease;
-}
-
-.header-status[data-mode="telemetry"] .header-status-dot {
-  background-color: rgb(238 238 226 / 0.68);
-  animation: none;
-  opacity: 1;
-}
-
-.header-status-readout {
-  display: inline-grid;
-  align-items: center;
-}
-
-.header-status-layer {
-  grid-area: 1 / 1;
-  white-space: nowrap;
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease;
-}
-
-.header-status-clock {
-  color: rgb(238 238 226 / 0.3);
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.header-status-telemetry {
-  color: rgb(238 238 226 / 0.55);
-  opacity: 0;
-  transform: translateY(3px);
-}
-
-.header-status[data-mode="telemetry"] .header-status-clock {
-  opacity: 0;
-  transform: translateY(-3px);
-}
-
-.header-status[data-mode="telemetry"] .header-status-telemetry {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* ---------------------------------------------------------------------------
    Floating scroll-minimap rail (ScrollRail.astro).
 
    Sits in the left gutter outside the max-w-3xl column on screens >= 960px.
@@ -612,8 +515,6 @@ html:not([data-rail-anim]) .scroll-rail-preview[data-visible="true"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .header-status-dot,
-  .header-status-layer,
   .lang-switch,
   .lang-switch span,
   .scroll-rail-bar,
@@ -624,13 +525,5 @@ html:not([data-rail-anim]) .scroll-rail-preview[data-visible="true"] {
 
   .flat-archive-list:hover .flat-archive-row {
     opacity: 1;
-  }
-
-  .header-status-dot {
-    animation: none !important;
-  }
-
-  .header-status-layer {
-    transform: none !important;
   }
 }

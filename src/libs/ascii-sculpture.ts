@@ -1,7 +1,9 @@
 /**
  * High-definition 3D orthographic ASCII renderer for an Ancient Roman Fluted Column
- * with real-time continuous 3D SDF morphing into sculptural brand/section forms
- * ("tyrell" 3D 5-spheres + 4-pointed star logo, "blog" 3D open book, "works" 3D open folder).
+ * with real-time continuous 3D SDF morphing into sculptural brand/section/social forms
+ * ("tyrell" 3D 5-spheres + 4-pointed star logo, "blog" 3D open book, "works" 3D open folder,
+ * "x" 3D beveled hollow-beam X emblem, "github" 3D sculpted Octocat, "linkedin" 3D beveled
+ * sky-blue plaque with raised cream `in` monogram).
  *
  * Pure Canvas 2D SDF raymarcher with zero runtime dependencies and zero per-frame
  * heap allocations: visible cells are bucketed into discrete palette/alpha levels
@@ -9,21 +11,21 @@
  * active bucket per frame.
  */
 
-export type SculptureHighlight = "blog" | "works" | "tyrell" | null;
-
-export type OrbitTelemetry = {
-  yawDeg: number;
-  pitchDeg: number;
-  dragging: boolean;
-};
+export type SculptureHighlight =
+  | "pillar"
+  | "blog"
+  | "works"
+  | "tyrell"
+  | "x"
+  | "github"
+  | "linkedin"
+  | null;
 
 export type AsciiSculptureOptions = {
   /** <canvas> element to render the 3D ASCII column into. */
   canvas: HTMLCanvasElement;
   /** Hero container observed for visibility and pointer parallax. */
   container: HTMLElement;
-  /** Optional telemetry callback fired on drag start, move, and end. */
-  onOrbit?: (info: OrbitTelemetry) => void;
   /** Start immediately on a specific 3D form (e.g., "blog" or "works") without morphing from the Roman pillar. */
   initialTarget?: SculptureHighlight;
   /** Optional cell grid density multiplier (default 1; e.g. 0.78 for finer HD glyphs in compact archive headers). */
@@ -37,7 +39,7 @@ export type AsciiSculptureOptions = {
 };
 
 export type AsciiSculptureHandle = {
-  /** Smoothly morphs the 3D sculpture and highlight wash for "blog", "works", "tyrell", or null. */
+  /** Smoothly morphs the 3D sculpture and highlight wash for any target or back to the Roman pillar (`null` / `"pillar"`). */
   setHighlight: (target: SculptureHighlight) => void;
   /** Adds a bounded yaw angular-velocity impulse so hover/focus can trigger a crisp inertial 3D spin. */
   nudgeSpin: (yawVelocity?: number) => void;
@@ -73,6 +75,19 @@ const MORPH_RATE = 8.0; // 1/s exponential morph convergence (~380-450ms silky t
 const SHOWCASE_YAW_BASE = 0.16;
 const SHOWCASE_YAW_SWAY = 0.14;
 const SHOWCASE_PITCH = 0.14;
+
+// Per-target front-3/4 showcase poses so each 3D emblem reads immediately without ever stalling edge-on
+const SHOWCASE_YAW_X = 0.13;
+const SHOWCASE_SWAY_X = 0.095;
+const SHOWCASE_PITCH_X = 0.105;
+
+const SHOWCASE_YAW_GITHUB = 0.12;
+const SHOWCASE_SWAY_GITHUB = 0.105;
+const SHOWCASE_PITCH_GITHUB = 0.11;
+
+const SHOWCASE_YAW_LINKEDIN = 0.135;
+const SHOWCASE_SWAY_LINKEDIN = 0.095;
+const SHOWCASE_PITCH_LINKEDIN = 0.11;
 const IDLE_YAW_SPEED = 0.24; // rad/s gentle continuous rotation
 const MAX_ORBIT_PITCH = 0.58; // rad persistent vertical orbit clamp
 const MIN_FINAL_PITCH = -0.45; // allows tilting gently upward to view capital underside
@@ -155,29 +170,57 @@ let folderS2 = 0;
 let folderC3 = Math.cos(-0.35);
 let folderS3 = Math.sin(-0.35);
 
+let xCacheT = Number.NaN;
+let xFloatY = 0;
+
+let githubCacheT = Number.NaN;
+let githubFloatY = 0;
+let githubTailWave = 0;
+
+let linkedinCacheT = Number.NaN;
+let linkedinFloatY = 0;
+
 // Curated secondary atmospheric palette buckets (warm travertine cream #EEEEE2):
 // - Primary buckets 0..1: ultra-faint blueprint ground dots (<= 0.05 max alpha).
 // - Primary buckets 2..11: atmospheric stone shading (0.065..0.52) with crisp flute
 //   ridge / bevel highlights peaking at 0.58 so the column complements foreground type.
 // - Accent wash buckets (soft blend + full accent) enable smooth zero-GC lerping when
-//   hovering "blog" (#4ade80) or "works" (#60a5fa).
+//   hovering "blog" (#4ade80), "works" (#60a5fa), "x" (#F6F6F2 -> #FFFFFF),
+//   "github" (#a78bfa -> #c4b5fd + #EEEEE2 crests), or "linkedin" (#38bdf8 -> #7dd3fc
+//   tile + high-contrast #EEEEE2 raised `in` monogram).
 // - Luminous cream specular pop buckets (0.62..0.70) highlight the bright spherical
-//   crests and beveled 4-pointed star ridges of the "tyrell" morph target in #EEEEE2.
+//   crests and beveled 4-pointed star ridges of "tyrell" & "github" in #EEEEE2.
 const PRIMARY_ALPHAS = [
   0.028, 0.048, 0.065, 0.11, 0.16, 0.22, 0.28, 0.34, 0.4, 0.46, 0.52, 0.58,
 ] as const;
 const ACCENT_ALPHAS = [0.22, 0.3, 0.38, 0.46, 0.53, 0.6] as const;
+const BRIGHT_ACCENT_ALPHAS = [0.28, 0.36, 0.45, 0.54, 0.62, 0.68] as const;
 const CREAM_SPEC_ALPHAS = [0.62, 0.66, 0.7] as const;
+const PLATINUM_ALPHAS = [0.24, 0.33, 0.42, 0.51, 0.6, 0.68] as const;
+const WHITE_SPEC_ALPHAS = [0.72, 0.78, 0.84] as const;
+const MONOGRAM_CREAM_ALPHAS = [0.66, 0.74, 0.81, 0.88] as const;
 
 const PRIMARY_BUCKETS = PRIMARY_ALPHAS.length; // 12
 const ACCENT_BUCKETS = ACCENT_ALPHAS.length; // 6
 const CREAM_SPEC_BUCKETS = CREAM_SPEC_ALPHAS.length; // 3
+const WHITE_SPEC_BUCKETS = WHITE_SPEC_ALPHAS.length; // 3
+const MONOGRAM_CREAM_BUCKETS = MONOGRAM_CREAM_ALPHAS.length; // 4
+
 const BLOG_SOFT_OFFSET = PRIMARY_BUCKETS;
-const BLOG_FULL_OFFSET = PRIMARY_BUCKETS + ACCENT_BUCKETS;
-const WORKS_SOFT_OFFSET = PRIMARY_BUCKETS + ACCENT_BUCKETS * 2;
-const WORKS_FULL_OFFSET = PRIMARY_BUCKETS + ACCENT_BUCKETS * 3;
-const CREAM_SPEC_OFFSET = PRIMARY_BUCKETS + ACCENT_BUCKETS * 4;
-const TOTAL_BUCKETS = CREAM_SPEC_OFFSET + CREAM_SPEC_BUCKETS;
+const BLOG_FULL_OFFSET = BLOG_SOFT_OFFSET + ACCENT_BUCKETS;
+const WORKS_SOFT_OFFSET = BLOG_FULL_OFFSET + ACCENT_BUCKETS;
+const WORKS_FULL_OFFSET = WORKS_SOFT_OFFSET + ACCENT_BUCKETS;
+const CREAM_SPEC_OFFSET = WORKS_FULL_OFFSET + ACCENT_BUCKETS;
+const X_PLATINUM_OFFSET = CREAM_SPEC_OFFSET + CREAM_SPEC_BUCKETS;
+const X_WHITE_SPEC_OFFSET = X_PLATINUM_OFFSET + ACCENT_BUCKETS;
+const GITHUB_SOFT_OFFSET = X_WHITE_SPEC_OFFSET + WHITE_SPEC_BUCKETS;
+const GITHUB_DEEP_OFFSET = GITHUB_SOFT_OFFSET + ACCENT_BUCKETS;
+const GITHUB_BRIGHT_OFFSET = GITHUB_DEEP_OFFSET + ACCENT_BUCKETS;
+const LINKEDIN_SOFT_OFFSET = GITHUB_BRIGHT_OFFSET + ACCENT_BUCKETS;
+const LINKEDIN_DEEP_OFFSET = LINKEDIN_SOFT_OFFSET + ACCENT_BUCKETS;
+const LINKEDIN_BRIGHT_OFFSET = LINKEDIN_DEEP_OFFSET + ACCENT_BUCKETS;
+const LINKEDIN_CREAM_OFFSET = LINKEDIN_BRIGHT_OFFSET + ACCENT_BUCKETS;
+const TOTAL_BUCKETS = LINKEDIN_CREAM_OFFSET + MONOGRAM_CREAM_BUCKETS;
 
 const BUCKET_STYLES: readonly string[] = [
   ...PRIMARY_ALPHAS.map((a) => `rgba(238, 238, 226, ${a.toFixed(3)})`),
@@ -187,8 +230,20 @@ const BUCKET_STYLES: readonly string[] = [
   // Warm-to-sky transitional blend (#A7CAEE) & full sky (#60a5fa)
   ...ACCENT_ALPHAS.map((a) => `rgba(167, 202, 238, ${a.toFixed(3)})`),
   ...ACCENT_ALPHAS.map((a) => `rgba(96, 165, 250, ${a.toFixed(3)})`),
-  // Luminous warm cream (#EEEEE2) specular pop for "tyrell" sphere highlights & ✦ star ridges
+  // Luminous warm cream (#EEEEE2) specular pop for "tyrell" & "github" highlights
   ...CREAM_SPEC_ALPHAS.map((a) => `rgba(238, 238, 226, ${a.toFixed(3)})`),
+  // "x": crisp platinum (#F6F6F2) & pure white (#FFFFFF) specular bevels
+  ...PLATINUM_ALPHAS.map((a) => `rgba(246, 246, 242, ${a.toFixed(3)})`),
+  ...WHITE_SPEC_ALPHAS.map((a) => `rgba(255, 255, 255, ${a.toFixed(3)})`),
+  // "github": warm-lavender wash (#D9D2F0), sculpted violet (#a78bfa) & soft lavender (#c4b5fd)
+  ...ACCENT_ALPHAS.map((a) => `rgba(217, 210, 240, ${a.toFixed(3)})`),
+  ...ACCENT_ALPHAS.map((a) => `rgba(167, 139, 250, ${a.toFixed(3)})`),
+  ...BRIGHT_ACCENT_ALPHAS.map((a) => `rgba(196, 181, 253, ${a.toFixed(3)})`),
+  // "linkedin": warm-sky wash (#B0DCF2), deep sky (#38bdf8), bright sky (#7dd3fc) & raised cream `in` (#EEEEE2)
+  ...ACCENT_ALPHAS.map((a) => `rgba(176, 220, 242, ${a.toFixed(3)})`),
+  ...ACCENT_ALPHAS.map((a) => `rgba(56, 189, 248, ${a.toFixed(3)})`),
+  ...BRIGHT_ACCENT_ALPHAS.map((a) => `rgba(125, 211, 252, ${a.toFixed(3)})`),
+  ...MONOGRAM_CREAM_ALPHAS.map((a) => `rgba(238, 238, 226, ${a.toFixed(3)})`),
 ];
 
 // Boosted-contrast palette for "micro" dot-matrix mode (~44x36 / ~48x38 icon stages on #111111)
@@ -199,6 +254,7 @@ const MICRO_PRIMARY_ALPHAS = [
 ] as const;
 const MICRO_ACCENT_ALPHAS = [0.38, 0.5, 0.64, 0.76, 0.88, 0.98] as const;
 const MICRO_CREAM_SPEC_ALPHAS = [0.88, 0.94, 1.0] as const;
+const MICRO_MONOGRAM_CREAM_ALPHAS = [0.86, 0.92, 0.97, 1.0] as const;
 
 const MICRO_BUCKET_STYLES: readonly string[] = [
   ...MICRO_PRIMARY_ALPHAS.map((a) => `rgba(238, 238, 226, ${a.toFixed(3)})`),
@@ -207,6 +263,17 @@ const MICRO_BUCKET_STYLES: readonly string[] = [
   ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(167, 202, 238, ${a.toFixed(3)})`),
   ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(96, 165, 250, ${a.toFixed(3)})`),
   ...MICRO_CREAM_SPEC_ALPHAS.map((a) => `rgba(238, 238, 226, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(246, 246, 242, ${a.toFixed(3)})`),
+  ...MICRO_CREAM_SPEC_ALPHAS.map((a) => `rgba(255, 255, 255, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(217, 210, 240, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(167, 139, 250, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(196, 181, 253, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(176, 220, 242, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(56, 189, 248, ${a.toFixed(3)})`),
+  ...MICRO_ACCENT_ALPHAS.map((a) => `rgba(125, 211, 252, ${a.toFixed(3)})`),
+  ...MICRO_MONOGRAM_CREAM_ALPHAS.map(
+    (a) => `rgba(238, 238, 226, ${a.toFixed(3)})`
+  ),
 ];
 
 function clamp(value: number, min: number, max: number): number {
@@ -723,10 +790,502 @@ function isFolderCardHit(px: number, py: number, pz: number): boolean {
   );
 }
 
+/** Exact 2D Euclidean SDF for an axis-aligned rounded rectangle of half-extents (bx, by) and corner radius r. */
+function sdBox2D(
+  px: number,
+  py: number,
+  bx: number,
+  by: number,
+  r: number
+): number {
+  const qx = Math.abs(px) - bx + r;
+  const qy = Math.abs(py) - by + r;
+  const ox = qx > 0 ? qx : 0;
+  const oy = qy > 0 ? qy : 0;
+  const maxIn = qx > qy ? qx : qy;
+  return Math.sqrt(ox * ox + oy * oy) + (maxIn < 0 ? maxIn : 0) - r;
+}
+
+/**
+ * Exact 2D Euclidean SDF for a centrally-symmetric parallelogram with horizontal top/bottom caps:
+ * `{ (x, y) : |y| <= he  and  |x - (sk / he) * y| <= wi }`.
+ */
+function sdParallelogram2D(
+  px: number,
+  py: number,
+  wi: number,
+  he: number,
+  sk: number
+): number {
+  const e2 = sk * sk + he * he;
+
+  // Top horizontal segment [(sk - wi, +he), (sk + wi, +he)]
+  const dxT = Math.abs(px - sk) - wi;
+  const oxT = dxT > 0 ? dxT : 0;
+  const dyT = py - he;
+  let d2 = oxT * oxT + dyT * dyT;
+
+  // Bottom horizontal segment [(-sk - wi, -he), (-sk + wi, -he)]
+  const dxB = Math.abs(px + sk) - wi;
+  const oxB = dxB > 0 ? dxB : 0;
+  const dyB = py + he;
+  const dB2 = oxB * oxB + dyB * dyB;
+  if (dB2 < d2) d2 = dB2;
+
+  // Right slanted segment [(-sk + wi, -he), (sk + wi, +he)]
+  const rx = px - wi;
+  const tR = clamp((rx * sk + py * he) / e2, -1, 1);
+  const drx = rx - sk * tR;
+  const dry = py - he * tR;
+  const dR2 = drx * drx + dry * dry;
+  if (dR2 < d2) d2 = dR2;
+
+  // Left slanted segment [(-sk - wi, -he), (sk - wi, +he)]
+  const lx = px + wi;
+  const tL = clamp((lx * sk + py * he) / e2, -1, 1);
+  const dlx = lx - sk * tL;
+  const dly = py - he * tL;
+  const dL2 = dlx * dlx + dly * dly;
+  if (dL2 < d2) d2 = dL2;
+
+  const inside =
+    Math.abs(py) <= he && Math.abs(px * he - py * sk) <= wi * he;
+  return (inside ? -1 : 1) * Math.sqrt(d2);
+}
+
+/** Exact 2D Euclidean SDF for an arbitrary triangle `(x0, y0) - (x1, y1) - (x2, y2)`. */
+function sdTriangle2D(
+  px: number,
+  py: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+): number {
+  const e0x = x1 - x0;
+  const e0y = y1 - y0;
+  const e1x = x2 - x1;
+  const e1y = y2 - y1;
+  const e2x = x0 - x2;
+  const e2y = y0 - y2;
+
+  const v0x = px - x0;
+  const v0y = py - y0;
+  const v1x = px - x1;
+  const v1y = py - y1;
+  const v2x = px - x2;
+  const v2y = py - y2;
+
+  const t0 = clamp01((v0x * e0x + v0y * e0y) / (e0x * e0x + e0y * e0y));
+  const pq0x = v0x - e0x * t0;
+  const pq0y = v0y - e0y * t0;
+
+  const t1 = clamp01((v1x * e1x + v1y * e1y) / (e1x * e1x + e1y * e1y));
+  const pq1x = v1x - e1x * t1;
+  const pq1y = v1y - e1y * t1;
+
+  const t2 = clamp01((v2x * e2x + v2y * e2y) / (e2x * e2x + e2y * e2y));
+  const pq2x = v2x - e2x * t2;
+  const pq2y = v2y - e2y * t2;
+
+  const sgn = e0x * e2y - e0y * e2x >= 0 ? 1 : -1;
+
+  let d2 = pq0x * pq0x + pq0y * pq0y;
+  const d1 = pq1x * pq1x + pq1y * pq1y;
+  if (d1 < d2) d2 = d1;
+  const d3 = pq2x * pq2x + pq2y * pq2y;
+  if (d3 < d2) d2 = d3;
+
+  const c0 = sgn * (v0x * e0y - v0y * e0x);
+  const c1 = sgn * (v1x * e1y - v1y * e1x);
+  const c2 = sgn * (v2x * e2y - v2y * e2x);
+  const minC = c0 < c1 ? (c0 < c2 ? c0 : c2) : c1 < c2 ? c1 : c2;
+
+  return (minC >= 0 ? -1 : 1) * Math.sqrt(d2);
+}
+
+/** Exact 3D rounded/beveled Z-extrusion of a 2D SDF `d2` with outer half-depth `halfDepth` and bevel radius `bevelR`. */
+function opExtrudeRound(
+  d2: number,
+  pz: number,
+  halfDepth: number,
+  bevelR: number
+): number {
+  const dx = d2 + bevelR;
+  const dz = Math.abs(pz) - halfDepth + bevelR;
+  const ox = dx > 0 ? dx : 0;
+  const oz = dz > 0 ? dz : 0;
+  const maxIn = dx > dz ? dx : dz;
+  return Math.sqrt(ox * ox + oz * oz) + (maxIn < 0 ? maxIn : 0) - bevelR;
+}
+
+/** Singularity-free Lipschitz-1 3D ellipsoid SDF bound with exact analytical surface normals. */
+function sdEllipsoidBound(
+  px: number,
+  py: number,
+  pz: number,
+  rx: number,
+  ry: number,
+  rz: number
+): number {
+  const nx = px / rx;
+  const ny = py / ry;
+  const nz = pz / rz;
+  const rMin = rx < ry ? (rx < rz ? rx : rz) : ry < rz ? ry : rz;
+  return rMin * (Math.sqrt(nx * nx + ny * ny + nz * nz) - 1);
+}
+
+/** 3D tapered capsule SDF between endpoints `(ax, ay, az)` and `(bx, by, bz)` with radii `ra -> rb`. */
+function sdTaperedCapsule3D(
+  px: number,
+  py: number,
+  pz: number,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  ra: number,
+  rb: number
+): number {
+  const pax = px - ax;
+  const pay = py - ay;
+  const paz = pz - az;
+  const bax = bx - ax;
+  const bay = by - ay;
+  const baz = bz - az;
+  const denom = bax * bax + bay * bay + baz * baz;
+  const t =
+    denom > 0 ? clamp01((pax * bax + pay * bay + paz * baz) / denom) : 0;
+  const dx = pax - bax * t;
+  const dy = pay - bay * t;
+  const dz = paz - baz * t;
+  return Math.sqrt(dx * dx + dy * dy + dz * dz) - (ra + (rb - ra) * t);
+}
+
+/**
+ * 3D Extruded & Pillowed Iconic X Mark SDF ("x"):
+ * - Hollow double-beam TL -> BR diagonal frame with an open diagonal through-slot
+ * - Crisp solid TR -> BL crossing bar sitting slightly recessed in Z so the double-beam
+ *   rails bridge cleanly across the intersection in 3D relief
+ * - Sharp negative-space wedges at top, bottom, left, and right
+ */
+export function sdXLogo(
+  px: number,
+  py: number,
+  pz: number,
+  t = 0
+): number {
+  if (t !== xCacheT) {
+    xCacheT = t;
+    xFloatY = t === 0 ? 0 : Math.sin(t * 1.8 + 0.3) * 0.028;
+  }
+
+  const fy = py - xFloatY;
+
+  // 1. Hollow TL -> BR double-beam frame (closed horizontal end-caps + open inner slot)
+  const d2Outer = sdParallelogram2D(px, fy, 0.32, 0.86, -0.56);
+  const d2Slot = sdParallelogram2D(px, fy, 0.158, 0.715, -0.466);
+  const d2Double = smax(d2Outer, -d2Slot, 0.016);
+  const crownDouble = 0.026 * smoothstep(0, 0.085, -d2Double);
+  const d3Double = opExtrudeRound(d2Double, pz, 0.138 + crownDouble, 0.036);
+
+  // 2. Solid TR -> BL crossing bar (recessed slightly so double-beam rails cast 3D bridge relief)
+  const d2Cross = sdParallelogram2D(px, fy, 0.148, 0.86, 0.68);
+  const crownCross = 0.024 * smoothstep(0, 0.1, -d2Cross);
+  const d3Cross = opExtrudeRound(d2Cross, pz, 0.106 + crownCross, 0.034);
+
+  return smin(d3Double, d3Cross, 0.016) * 0.92;
+}
+
+/**
+ * 3D Sculpted Octocat Silhouette SDF ("github"):
+ * - Plump 3D pillowed squircle-ellipsoid head dome with full cheeks
+ * - Twin pointed 3D cat ears with a deep open valley between them
+ * - Sculpted neck pinch widening into rounded shoulders/torso
+ * - Iconic S-curved 3D tubular tentacle tail curling out on the bottom-left
+ */
+export function sdGitHubLogo(
+  px: number,
+  py: number,
+  pz: number,
+  t = 0
+): number {
+  if (t !== githubCacheT) {
+    githubCacheT = t;
+    githubFloatY = t === 0 ? 0 : Math.sin(t * 1.72 + 0.9) * 0.028;
+    githubTailWave = t === 0 ? 0 : Math.sin(t * 2.25) * 0.022;
+  }
+
+  const fy = py - githubFloatY;
+  // Subtle +0.10 horizontal offset balances visual mass with the asymmetric left tail
+  const hx = px - 0.1;
+
+  // 1. Seamless convex squircle-dome Octocat head (ellipsoid + rounded cushion blend)
+  const headEllip = sdEllipsoidBound(hx, fy - 0.16, pz, 0.64, 0.45, 0.28);
+  const headSquircle = sdRoundBox(hx, fy - 0.15, pz, 0.61, 0.43, 0.25, 0.23);
+  let d = headEllip * 0.56 + headSquircle * 0.44;
+
+  // 2. Twin pointed 3D cat ears (mirrored across hx = 0) with clear central valley
+  const ax = Math.abs(hx);
+  if (fy > 0.22) {
+    const d2Ear =
+      sdTriangle2D(ax, fy, 0.17, 0.48, 0.59, 0.31, 0.5, 0.88) - 0.022;
+    const earHalfZ = 0.14 - 0.075 * clamp01((fy - 0.4) * 2.1);
+    const earCrown = 0.018 * smoothstep(0, 0.07, -d2Ear);
+    const d3Ear = opExtrudeRound(d2Ear, pz, earHalfZ + earCrown, 0.032) * 0.92;
+    d = smin(d, d3Ear, 0.038);
+  }
+
+  // 3. Sculpted neck widening into rounded flat-bottomed shoulders/torso
+  if (fy < 0.04) {
+    const ty = clamp01((-0.12 - fy) * (1 / 0.72));
+    const torsoHalfW =
+      0.27 + 0.145 * Math.sin(Math.min(1, ty * 1.25) * Math.PI * 0.5);
+    const torso =
+      sdRoundBox(hx, fy + 0.49, pz, torsoHalfW, 0.35, 0.215, 0.145) * 0.9;
+    d = smin(d, torso, 0.085);
+  }
+
+  // 4. S-curved 3D tubular tentacle tail curling out to the bottom-left
+  if (px < 0.08 && fy < 0.05) {
+    const w = githubTailWave;
+    const y1 = -0.61 + w * 0.4;
+    const y2 = -0.34 + w * 0.8;
+    const y3 = -0.29 + w;
+
+    const seg1 = sdTaperedCapsule3D(
+      px,
+      fy,
+      pz,
+      -0.2,
+      -0.59,
+      0.03,
+      -0.53,
+      y1,
+      0.05,
+      0.1,
+      0.094
+    );
+    const seg2 = sdTaperedCapsule3D(
+      px,
+      fy,
+      pz,
+      -0.53,
+      y1,
+      0.05,
+      -0.71,
+      y2,
+      0.07,
+      0.094,
+      0.086
+    );
+    const seg3 = sdTaperedCapsule3D(
+      px,
+      fy,
+      pz,
+      -0.71,
+      y2,
+      0.07,
+      -0.88,
+      y3,
+      0.06,
+      0.086,
+      0.072
+    );
+    const tail = smin(seg1, smin(seg2, seg3, 0.032), 0.032);
+    d = smin(d, tail, 0.045);
+  }
+
+  return d;
+}
+
+/** Evaluates the raised 3D `in` monogram SDF in local `(px, fy, pz)` coordinates. */
+function sdLinkedInGlyphsLocal(px: number, fy: number, pz: number): number {
+  // 1. 'i' circular dot
+  const dxDot = px + 0.44;
+  const dyDot = fy - 0.4;
+  const d2Dot = Math.sqrt(dxDot * dxDot + dyDot * dyDot) - 0.125;
+
+  // 2. 'i' vertical stem (separated cleanly below the dot)
+  const d2IStem = sdBox2D(px + 0.44, fy + 0.1975, 0.115, 0.3225, 0.028);
+
+  // 3. 'n' left vertical stem
+  const d2NStem = sdBox2D(px + 0.035, fy + 0.1975, 0.11, 0.3225, 0.028);
+
+  // 4. 'n' inverted-U arch + right vertical leg with wide open inner counter
+  const ux = Math.abs(px - 0.22);
+  let d2Arch: number;
+  if (fy >= -0.19) {
+    const dyA = fy + 0.19;
+    d2Arch = Math.abs(Math.sqrt(ux * ux + dyA * dyA) - 0.25) - 0.105;
+  } else {
+    const qx = Math.abs(ux - 0.25) - (0.105 - 0.028);
+    const qy = -0.492 - fy;
+    const ox = qx > 0 ? qx : 0;
+    const oy = qy > 0 ? qy : 0;
+    const maxIn = qx > qy ? qx : qy;
+    d2Arch = Math.sqrt(ox * ox + oy * oy) + (maxIn < 0 ? maxIn : 0) - 0.028;
+  }
+
+  const d2N = smin(d2NStem, d2Arch, 0.016);
+  const d2In = d2Dot < d2IStem ? (d2Dot < d2N ? d2Dot : d2N) : d2IStem < d2N ? d2IStem : d2N;
+
+  const glyphCrown = 0.018 * smoothstep(0, 0.06, -d2In);
+  return opExtrudeRound(d2In, pz - 0.175, 0.096 + glyphCrown, 0.026) * 0.92;
+}
+
+/**
+ * 3D Beveled Rounded-Square LinkedIn Emblem SDF ("linkedin"):
+ * - Pillowed & beveled rounded-square 3D plaque (`[-0.82, +0.82]^2`, corner radius `0.21`)
+ * - Prominently raised 3D `in` monogram protruding `+0.10` proud of the front plaque face
+ *   with crisp separation under the `i` dot, between `i` and `n`, and inside the open `n` counter
+ */
+export function sdLinkedInLogo(
+  px: number,
+  py: number,
+  pz: number,
+  t = 0
+): number {
+  if (t !== linkedinCacheT) {
+    linkedinCacheT = t;
+    linkedinFloatY = t === 0 ? 0 : Math.sin(t * 1.78 + 1.5) * 0.028;
+  }
+
+  const fy = py - linkedinFloatY;
+
+  const d2Tile = sdBox2D(px, fy, 0.82, 0.82, 0.21);
+  const rNorm2 = (px * px + fy * fy) * (1 / (0.82 * 0.82));
+  const tileCrown = 0.072 * clamp01(1 - 0.55 * rNorm2);
+  const d3Tile = opExtrudeRound(d2Tile, pz, 0.105 + tileCrown, 0.054) * 0.88;
+
+  const d3Glyphs = sdLinkedInGlyphsLocal(px, fy, pz);
+  return smin(d3Tile, d3Glyphs, 0.012);
+}
+
+/**
+ * Zero-GC secondary material classifier identifying the raised 3D `in` monogram
+ * on the front of `sdLinkedInLogo` so it renders in high-contrast warm cream (#EEEEE2)
+ * against the sky-blue (#38bdf8 / #7dd3fc) beveled plaque.
+ */
+export function isLinkedInGlyphHit(
+  px: number,
+  py: number,
+  pz: number,
+  t?: number
+): boolean {
+  if (t !== undefined && t !== linkedinCacheT) {
+    linkedinCacheT = t;
+    linkedinFloatY = t === 0 ? 0 : Math.sin(t * 1.78 + 1.5) * 0.028;
+  }
+  const fy = py - linkedinFloatY;
+  if (pz < 0.145 || Math.abs(px) > 0.64 || Math.abs(fy) > 0.58) {
+    return false;
+  }
+  return sdLinkedInGlyphsLocal(px, fy, pz) < 0.018;
+}
+
+/** Pure 3D SDF evaluator for any named `SculptureHighlight` target (`null` / `"pillar"` -> Roman column). */
+export function sampleSculptureTarget(
+  target: SculptureHighlight,
+  px: number,
+  py: number,
+  pz: number,
+  t = 0
+): number {
+  switch (target) {
+    case "tyrell":
+      return sdTyrellLogo(px, py, pz, t);
+    case "blog":
+      return sdOpenBook(px, py, pz, t);
+    case "works":
+      return sdOpenFolder(px, py, pz, t);
+    case "x":
+      return sdXLogo(px, py, pz, t);
+    case "github":
+      return sdGitHubLogo(px, py, pz, t);
+    case "linkedin":
+      return sdLinkedInLogo(px, py, pz, t);
+    case "pillar":
+    case null:
+      return sdRomanPillar(px, py, pz);
+  }
+}
+
+/**
+ * Pure 3D morph field sampler matching the raymarcher's smoothstep-weighted interpolation
+ * (plus mid-morph wave) between any two `SculptureHighlight` targets for `mix` in `[0, 1]`.
+ */
+export function sampleSculptureMorph(
+  from: SculptureHighlight,
+  to: SculptureHighlight,
+  mix: number,
+  px: number,
+  py: number,
+  pz: number,
+  t = 0
+): number {
+  const wTo = smoothstep(0, 1, mix);
+  const wFrom = 1 - wTo;
+  let d = 0;
+  if (wFrom > 0.001) {
+    d += wFrom * sampleSculptureTarget(from, px, py, pz, t);
+  }
+  if (wTo > 0.001) {
+    d += wTo * sampleSculptureTarget(to, px, py, pz, t);
+  }
+  const mid = 4 * wFrom * wTo;
+  if (mid > 0.004) {
+    d += 0.028 * mid * Math.sin(px * 6.5 + py * 5.2 + t * 7.0);
+  }
+  return d;
+}
+
+function getShowcaseYawBase(target: Exclude<SculptureHighlight, "pillar" | null>): number {
+  switch (target) {
+    case "x":
+      return SHOWCASE_YAW_X;
+    case "github":
+      return SHOWCASE_YAW_GITHUB;
+    case "linkedin":
+      return SHOWCASE_YAW_LINKEDIN;
+    default:
+      return SHOWCASE_YAW_BASE;
+  }
+}
+
+function getShowcaseYawSway(target: Exclude<SculptureHighlight, "pillar" | null>): number {
+  switch (target) {
+    case "x":
+      return SHOWCASE_SWAY_X;
+    case "github":
+      return SHOWCASE_SWAY_GITHUB;
+    case "linkedin":
+      return SHOWCASE_SWAY_LINKEDIN;
+    default:
+      return SHOWCASE_YAW_SWAY;
+  }
+}
+
+function getShowcasePitch(target: Exclude<SculptureHighlight, "pillar" | null>): number {
+  switch (target) {
+    case "x":
+      return SHOWCASE_PITCH_X;
+    case "github":
+      return SHOWCASE_PITCH_GITHUB;
+    case "linkedin":
+      return SHOWCASE_PITCH_LINKEDIN;
+    default:
+      return SHOWCASE_PITCH;
+  }
+}
+
 export function mountAsciiSculpture({
   canvas,
   container,
-  onOrbit,
   initialTarget = null,
   cellScale = 1,
   zoom = 1,
@@ -744,7 +1303,19 @@ export function mountAsciiSculpture({
   const context = ctx;
 
   const isMicro = renderMode === "micro";
-  const isShowcaseStage = initialTarget !== null;
+  const normalizedInitial: Exclude<SculptureHighlight, "pillar"> =
+    initialTarget === "pillar" ? null : initialTarget;
+  const isShowcaseStage = normalizedInitial !== null;
+  const initialYawBase =
+    normalizedInitial !== null ? getShowcaseYawBase(normalizedInitial) : BASE_YAW;
+  const initialYawSway =
+    normalizedInitial !== null
+      ? getShowcaseYawSway(normalizedInitial)
+      : SHOWCASE_YAW_SWAY;
+  const initialPitch =
+    normalizedInitial !== null
+      ? getShowcasePitch(normalizedInitial) - BASE_PITCH
+      : 0;
   const scale = Number.isFinite(cellScale) ? clamp(cellScale, 0.55, 1.5) : 1;
   const cellW = (isMicro ? MICRO_CELL_SIZE : CELL_W) * scale;
   const cellH = (isMicro ? MICRO_CELL_SIZE : CELL_H) * scale;
@@ -811,8 +1382,8 @@ export function mountAsciiSculpture({
   let pointerEngaged = false;
 
   // Persistent 3D orbit orientation & click-and-drag inertia state (never snaps back)
-  let orbitYaw = isShowcaseStage ? SHOWCASE_YAW_BASE : BASE_YAW;
-  let orbitPitch = isShowcaseStage ? SHOWCASE_PITCH - BASE_PITCH : 0;
+  let orbitYaw = initialYawBase;
+  let orbitPitch = initialPitch;
   let velYaw = 0;
   let velPitch = 0;
   let idleSpinFactor = 1;
@@ -822,11 +1393,14 @@ export function mountAsciiSculpture({
   let lastDragY = 0;
   let lastDragTimeMs = 0;
 
-  // Continuous zero-GC SDF morph state ("tyrell" / "blog" / "works" / null -> Roman Pillar)
-  let highlightTarget: SculptureHighlight = initialTarget;
-  let morphTyrell = initialTarget === "tyrell" ? 1 : 0;
-  let morphBlog = initialTarget === "blog" ? 1 : 0;
-  let morphWorks = initialTarget === "works" ? 1 : 0;
+  // Continuous zero-GC SDF morph state ("tyrell" / "blog" / "works" / "x" / "github" / "linkedin" / null -> Roman Pillar)
+  let highlightTarget: Exclude<SculptureHighlight, "pillar"> = normalizedInitial;
+  let morphTyrell = normalizedInitial === "tyrell" ? 1 : 0;
+  let morphBlog = normalizedInitial === "blog" ? 1 : 0;
+  let morphWorks = normalizedInitial === "works" ? 1 : 0;
+  let morphX = normalizedInitial === "x" ? 1 : 0;
+  let morphGithub = normalizedInitial === "github" ? 1 : 0;
+  let morphLinkedin = normalizedInitial === "linkedin" ? 1 : 0;
   let simTime = 0;
 
   // Per-frame normalized morph weights cached in closure scalars (zero per-ray allocations)
@@ -834,6 +1408,9 @@ export function mountAsciiSculpture({
   let frameWTyrell = 0;
   let frameWBlog = 0;
   let frameWWorks = 0;
+  let frameWX = 0;
+  let frameWGithub = 0;
+  let frameWLinkedin = 0;
   let frameMorphTotal = 0;
   let frameMorphMid = 0;
   let frameTime = 0;
@@ -861,6 +1438,15 @@ export function mountAsciiSculpture({
     }
     if (frameWWorks > 0.001) {
       d += frameWWorks * sdOpenFolder(px, py, pz, frameTime);
+    }
+    if (frameWX > 0.001) {
+      d += frameWX * sdXLogo(px, py, pz, frameTime);
+    }
+    if (frameWGithub > 0.001) {
+      d += frameWGithub * sdGitHubLogo(px, py, pz, frameTime);
+    }
+    if (frameWLinkedin > 0.001) {
+      d += frameWLinkedin * sdLinkedInLogo(px, py, pz, frameTime);
     }
     if (frameMorphMid > 0.004) {
       d +=
@@ -958,13 +1544,19 @@ export function mountAsciiSculpture({
     let wT = smoothstep(0, 1, morphTyrell);
     let wB = smoothstep(0, 1, morphBlog);
     let wW = smoothstep(0, 1, morphWorks);
-    let sumTarget = wT + wB + wW;
+    let wX = smoothstep(0, 1, morphX);
+    let wG = smoothstep(0, 1, morphGithub);
+    let wL = smoothstep(0, 1, morphLinkedin);
+    let sumTarget = wT + wB + wW + wX + wG + wL;
     let wPillar = 1 - sumTarget;
     if (sumTarget > 1) {
       const invSum = 1 / sumTarget;
       wT *= invSum;
       wB *= invSum;
       wW *= invSum;
+      wX *= invSum;
+      wG *= invSum;
+      wL *= invSum;
       sumTarget = 1;
       wPillar = 0;
     }
@@ -973,13 +1565,24 @@ export function mountAsciiSculpture({
     frameWTyrell = wT;
     frameWBlog = wB;
     frameWWorks = wW;
+    frameWX = wX;
+    frameWGithub = wG;
+    frameWLinkedin = wL;
     frameMorphTotal = sumTarget;
-    frameMorphMid = 4 * sumTarget * (1 - sumTarget);
+    const sumSq =
+      wPillar * wPillar +
+      wT * wT +
+      wB * wB +
+      wW * wW +
+      wX * wX +
+      wG * wG +
+      wL * wL;
+    frameMorphMid = Math.max(0, 2 * (1 - sumSq));
     frameTime = time;
 
     // Orthographic camera basis: persistent orbit + subtle additive hover parallax
-    // When morphed and not actively dragging, smoothly turn toward a crisp front-3/4 showcase
-    // angle (SHOWCASE_PITCH = 0.14) so the 5-spheres + ✦ star, book, and folder read immediately.
+    // When morphed and not actively dragging, smoothly turn toward each target's front-3/4
+    // showcase angle so every emblem reads clearly and transitions smoothly between targets.
     const hoverYaw = prefersReducedMotion ? 0 : pointerX * HOVER_YAW_AMP;
     const hoverPitch = prefersReducedMotion ? 0 : -pointerY * HOVER_PITCH_AMP;
     let yaw = orbitYaw + hoverYaw;
@@ -989,14 +1592,35 @@ export function mountAsciiSculpture({
       const hoverScale = 1 - sumTarget * 0.45;
       const sway =
         !isDragging && !prefersReducedMotion
-          ? Math.sin(time * 0.9) * SHOWCASE_YAW_SWAY * idleSpinFactor
+          ? Math.sin(time * 0.9) * initialYawSway * idleSpinFactor
           : 0;
       yaw = orbitYaw + sway + hoverYaw * hoverScale;
       rawPitch = BASE_PITCH + orbitPitch + hoverPitch * hoverScale;
     } else if (sumTarget > 0.002 && !isDragging) {
+      const invTarget = 1 / sumTarget;
+      const wClassic = wT + wB + wW;
+      const targetYawBase =
+        (wClassic * SHOWCASE_YAW_BASE +
+          wX * SHOWCASE_YAW_X +
+          wG * SHOWCASE_YAW_GITHUB +
+          wL * SHOWCASE_YAW_LINKEDIN) *
+        invTarget;
+      const targetYawSway =
+        (wClassic * SHOWCASE_YAW_SWAY +
+          wX * SHOWCASE_SWAY_X +
+          wG * SHOWCASE_SWAY_GITHUB +
+          wL * SHOWCASE_SWAY_LINKEDIN) *
+        invTarget;
+      const targetPitch =
+        (wClassic * SHOWCASE_PITCH +
+          wX * SHOWCASE_PITCH_X +
+          wG * SHOWCASE_PITCH_GITHUB +
+          wL * SHOWCASE_PITCH_LINKEDIN) *
+        invTarget;
+
       const showcaseYaw =
-        SHOWCASE_YAW_BASE +
-        (prefersReducedMotion ? 0 : Math.sin(time * 0.9) * SHOWCASE_YAW_SWAY);
+        targetYawBase +
+        (prefersReducedMotion ? 0 : Math.sin(time * 0.9) * targetYawSway);
 
       const yawDelta = wrapAngle(showcaseYaw - orbitYaw);
       const hoverScale = 1 - sumTarget * 0.45;
@@ -1004,7 +1628,7 @@ export function mountAsciiSculpture({
       const baseOrbitPitch = BASE_PITCH + orbitPitch;
       rawPitch =
         baseOrbitPitch +
-        (SHOWCASE_PITCH - baseOrbitPitch) * sumTarget +
+        (targetPitch - baseOrbitPitch) * sumTarget +
         hoverPitch * hoverScale;
     }
 
@@ -1071,11 +1695,36 @@ export function mountAsciiSculpture({
       ? smoothstep(0.04, 0.16, sinPitch) * groundMorphFade
       : 0;
 
-    // Active link-hover accent wash ("blog" emerald or "works" sky) & "tyrell" luminous cream pop
-    const activeHl = wB >= wW ? wB : wW;
-    const hasAccentWash = activeHl > 0.015;
-    const accentIsBlog = wB >= wW;
+    // Dominant active morph material (0: none, 1: tyrell, 2: blog, 3: works, 4: x, 5: github, 6: linkedin)
+    let dominantKind = 0;
+    let dominantWeight = 0.015;
+    if (wT > dominantWeight) {
+      dominantWeight = wT;
+      dominantKind = 1;
+    }
+    if (wB > dominantWeight) {
+      dominantWeight = wB;
+      dominantKind = 2;
+    }
+    if (wW > dominantWeight) {
+      dominantWeight = wW;
+      dominantKind = 3;
+    }
+    if (wX > dominantWeight) {
+      dominantWeight = wX;
+      dominantKind = 4;
+    }
+    if (wG > dominantWeight) {
+      dominantWeight = wG;
+      dominantKind = 5;
+    }
+    if (wL > dominantWeight) {
+      dominantWeight = wL;
+      dominantKind = 6;
+    }
     const hasTyrellBoost = wT > 0.015;
+    const hasXBoost = wX > 0.015;
+    const hasGithubBoost = wG > 0.015;
 
     for (let r = 0; r < rows; r++) {
       const y = rowY[r];
@@ -1191,7 +1840,7 @@ export function mountAsciiSculpture({
               ridgeBoost
           );
 
-          // Luminous warm cream (#EEEEE2) specular pop for "tyrell" spheres & ✦ star ridges
+          // Luminous specular lifts for "tyrell", "x", and "github" 3D bevels & crests
           let tySpecLift = 0;
           if (hasTyrellBoost) {
             const onStar =
@@ -1202,9 +1851,18 @@ export function mountAsciiSculpture({
               wT * (spec * 0.24 + rim * 0.08 + diff * 0.05 + starRidgeGlint);
           }
 
-          const lum = hasTyrellBoost
-            ? clamp01(baseLum + tySpecLift)
-            : baseLum;
+          let socialSpecLift = 0;
+          if (hasXBoost) {
+            socialSpecLift += wX * (spec * 0.26 + rim * 0.1 + diff * 0.06);
+          }
+          if (hasGithubBoost) {
+            socialSpecLift += wG * (spec * 0.22 + rim * 0.08 + diff * 0.04);
+          }
+
+          const lum =
+            hasTyrellBoost || hasXBoost || hasGithubBoost
+              ? clamp01(baseLum + tySpecLift + socialSpecLift)
+              : baseLum;
 
           // Quantize luminance to glyph/micro-glyph ramp
           let glyphIdx: number;
@@ -1232,9 +1890,8 @@ export function mountAsciiSculpture({
               Math.floor(alphaNorm * (PRIMARY_BUCKETS - 2))
             );
 
-          // Luminous warm cream (#EEEEE2) specular pop (up to 0.70 alpha) on bright sphere faces
-          // and ✦ star ridges when morphed to "tyrell"; zero blue tint.
-          if (hasTyrellBoost && wT >= activeHl) {
+          if (dominantKind === 1) {
+            // "tyrell": luminous warm cream (#EEEEE2) specular pop (up to 0.70 alpha) on spheres & ✦ star ridges
             const popScore =
               wT * (lum * 0.78 + spec * 0.42 + tySpecLift * 0.65);
             if (popScore > 0.76) {
@@ -1246,12 +1903,11 @@ export function mountAsciiSculpture({
               );
               bucket = CREAM_SPEC_OFFSET + specIdx;
             }
-          } else if (hasAccentWash) {
+          } else if (dominantKind === 2 || dominantKind === 3) {
+            // "blog" (#4ade80 emerald) & "works" (#60a5fa sky + #EEEEE2 fanned cards in micro mode)
+            const accentIsBlog = dominantKind === 2;
+            const activeHl = dominantWeight;
             if (isMicro) {
-              // Boosted icon-scale accent contrast:
-              // - "works": keep the 3 fanned preview cards bright cream (#EEEEE2) against
-              //   the vivid sky-blue open folder body so cards pop cleanly at 48x38px.
-              // - "blog": vivid emerald Open Book with selective mint-cream page-crest highlights.
               const isWorksCard =
                 !accentIsBlog &&
                 wW > 0.35 &&
@@ -1310,7 +1966,6 @@ export function mountAsciiSculpture({
                 }
               }
             } else {
-              // Smoothly wash lit ridges, pages ("blog"), and folder cards ("works") toward emerald/sky
               const pillarCrown = smoothstep(0.82, 1.48, hitY);
               const morphCrown = smoothstep(-0.22, 0.56, hitY);
               const crownMask =
@@ -1340,6 +1995,106 @@ export function mountAsciiSculpture({
                   bucket =
                     (accentIsBlog ? BLOG_SOFT_OFFSET : WORKS_SOFT_OFFSET) +
                     accentIdx;
+                }
+              }
+            }
+          } else if (dominantKind === 4) {
+            // "x": crisp platinum (#EEEEE2 -> #F6F6F2) & pure white (#FFFFFF) specular bevel crests
+            const whiteScore =
+              wX * (lum * 0.74 + spec * 0.48 + fresnel * 0.14);
+            if (whiteScore > 0.66) {
+              const specIdx = Math.min(
+                WHITE_SPEC_BUCKETS - 1,
+                Math.floor(
+                  clamp01((whiteScore - 0.66) * 3.5) * WHITE_SPEC_BUCKETS
+                )
+              );
+              bucket = X_WHITE_SPEC_OFFSET + specIdx;
+            } else {
+              const wash = wX * smoothstep(0.24, 0.62, lum + spec * 0.22);
+              if (wash > 0.24) {
+                const platIdx = Math.min(
+                  ACCENT_BUCKETS - 1,
+                  Math.floor(clamp01((lum - 0.12) * 1.16) * ACCENT_BUCKETS)
+                );
+                bucket = X_PLATINUM_OFFSET + platIdx;
+              }
+            }
+          } else if (dominantKind === 5) {
+            // "github": sculpted violet (#a78bfa) -> soft lavender (#c4b5fd) + #EEEEE2 specular crests
+            const crestScore = wG * (lum * 0.66 + spec * 0.58);
+            if (wG > 0.48 && (spec > 0.38 || crestScore > 0.88)) {
+              const specIdx = Math.min(
+                CREAM_SPEC_BUCKETS - 1,
+                Math.floor(
+                  clamp01((crestScore - 0.78) * 4.2) * CREAM_SPEC_BUCKETS
+                )
+              );
+              bucket = CREAM_SPEC_OFFSET + specIdx;
+            } else {
+              const bodyMask =
+                smoothstep(0.75, 1.45, hitY) * wPillar + (1 - wPillar);
+              const wash =
+                wG * clamp01(bodyMask * 0.85 + smoothstep(0.24, 0.7, lum) * 0.45);
+              if (wash > 0.24) {
+                const accentIdx = Math.min(
+                  ACCENT_BUCKETS - 1,
+                  Math.floor(clamp01((lum - 0.1) * 1.16) * ACCENT_BUCKETS)
+                );
+                if (wash <= 0.56) {
+                  bucket = GITHUB_SOFT_OFFSET + accentIdx;
+                } else if (lum > 0.52 || diff > 0.44) {
+                  bucket = GITHUB_BRIGHT_OFFSET + accentIdx;
+                } else {
+                  bucket = GITHUB_DEEP_OFFSET + accentIdx;
+                }
+              }
+            }
+          } else if (dominantKind === 6) {
+            // "linkedin": sky-blue (#38bdf8 / #7dd3fc) rounded plaque + raised warm-cream (#EEEEE2) `in` monogram
+            const onMonogram =
+              wL > 0.32 && isLinkedInGlyphHit(hitX, hitY, hitZ);
+
+            if (onMonogram) {
+              const monoLum = clamp01(lum * 1.06 + 0.16 + spec * 0.24);
+              const maxGlyph = isMicro ? RAMP_LAST : RAMP_LAST - 1;
+              glyphIdx = clamp(
+                Math.round(monoLum * maxGlyph),
+                6,
+                maxGlyph
+              );
+              if (wL > 0.55 && spec > 0.3 && monoLum > 0.9) {
+                bucket = X_WHITE_SPEC_OFFSET + (WHITE_SPEC_BUCKETS - 1);
+              } else {
+                const creamIdx = Math.min(
+                  MONOGRAM_CREAM_BUCKETS - 1,
+                  Math.floor(
+                    clamp01((monoLum - 0.35) * 1.55) * MONOGRAM_CREAM_BUCKETS
+                  )
+                );
+                bucket = LINKEDIN_CREAM_OFFSET + creamIdx;
+              }
+            } else {
+              if (!isMicro && wL > 0.52) {
+                // Sculptural plaque gradient (·:-=+*) so raised `x#%` cream `in` letters pop with crisp contrast
+                const tileScaled = 2 + clamp01((lum - 0.22) * 1.55) * 5;
+                glyphIdx = clamp(Math.round(tileScaled), 2, 7);
+              }
+              const bodyMask =
+                smoothstep(0.75, 1.45, hitY) * wPillar + (1 - wPillar);
+              const wash =
+                wL * clamp01(bodyMask * 0.85 + smoothstep(0.22, 0.68, lum) * 0.45);
+              if (wash > 0.24) {
+                const accentIdx = Math.min(
+                  ACCENT_BUCKETS - 1,
+                  Math.floor(clamp01((lum - 0.1) * 1.15) * ACCENT_BUCKETS)
+                );
+                if (wash <= 0.56) {
+                  bucket = LINKEDIN_SOFT_OFFSET + accentIdx;
+                } else if (lum > 0.56 || spec > 0.18) {
+                  bucket = LINKEDIN_BRIGHT_OFFSET + accentIdx;
+                } else {
+                  bucket = LINKEDIN_DEEP_OFFSET + accentIdx;
                 }
               }
             }
@@ -1574,11 +2329,17 @@ export function mountAsciiSculpture({
     const targetTyrell = highlightTarget === "tyrell" ? 1 : 0;
     const targetBlog = highlightTarget === "blog" ? 1 : 0;
     const targetWorks = highlightTarget === "works" ? 1 : 0;
+    const targetX = highlightTarget === "x" ? 1 : 0;
+    const targetGithub = highlightTarget === "github" ? 1 : 0;
+    const targetLinkedin = highlightTarget === "linkedin" ? 1 : 0;
     const morphK = 1 - Math.exp(-dt * MORPH_RATE);
 
     morphTyrell += (targetTyrell - morphTyrell) * morphK;
     morphBlog += (targetBlog - morphBlog) * morphK;
     morphWorks += (targetWorks - morphWorks) * morphK;
+    morphX += (targetX - morphX) * morphK;
+    morphGithub += (targetGithub - morphGithub) * morphK;
+    morphLinkedin += (targetLinkedin - morphLinkedin) * morphK;
 
     if (Math.abs(targetTyrell - morphTyrell) < 0.0005) {
       morphTyrell = targetTyrell;
@@ -1588,6 +2349,15 @@ export function mountAsciiSculpture({
     }
     if (Math.abs(targetWorks - morphWorks) < 0.0005) {
       morphWorks = targetWorks;
+    }
+    if (Math.abs(targetX - morphX) < 0.0005) {
+      morphX = targetX;
+    }
+    if (Math.abs(targetGithub - morphGithub) < 0.0005) {
+      morphGithub = targetGithub;
+    }
+    if (Math.abs(targetLinkedin - morphLinkedin) < 0.0005) {
+      morphLinkedin = targetLinkedin;
     }
 
     renderFrame(simTime);
@@ -1624,19 +2394,13 @@ export function mountAsciiSculpture({
       morphTyrell = highlightTarget === "tyrell" ? 1 : 0;
       morphBlog = highlightTarget === "blog" ? 1 : 0;
       morphWorks = highlightTarget === "works" ? 1 : 0;
+      morphX = highlightTarget === "x" ? 1 : 0;
+      morphGithub = highlightTarget === "github" ? 1 : 0;
+      morphLinkedin = highlightTarget === "linkedin" ? 1 : 0;
       renderFrame(STATIC_TIME);
     } else {
       syncLoop();
     }
-  }
-
-  function emitOrbit(dragging: boolean) {
-    if (!onOrbit) return;
-    const yawDeg =
-      ((Math.round((orbitYaw * 180) / Math.PI) % 360) + 360) % 360;
-    const rawPitch = Math.round((orbitPitch * 180) / Math.PI);
-    const pitchDeg = rawPitch === 0 ? 0 : rawPitch;
-    onOrbit({ yawDeg, pitchDeg, dragging });
   }
 
   function endDrag(pointerId: number, cancelled: boolean) {
@@ -1652,7 +2416,6 @@ export function mountAsciiSculpture({
 
     isDragging = false;
     activePointerId = null;
-    emitOrbit(false);
 
     if (cancelled || prefersReducedMotion) {
       velYaw = 0;
@@ -1679,7 +2442,7 @@ export function mountAsciiSculpture({
     if (!prefersReducedMotion) {
       const hoverScale = isShowcaseStage ? 1 - frameMorphTotal * 0.45 : 1;
       const swayOffset = isShowcaseStage
-        ? Math.sin(simTime * 0.9) * SHOWCASE_YAW_SWAY * idleSpinFactor
+        ? Math.sin(simTime * 0.9) * initialYawSway * idleSpinFactor
         : 0;
       orbitYaw += pointerX * HOVER_YAW_AMP * hoverScale + swayOffset;
       orbitPitch = clamp(
@@ -1709,7 +2472,6 @@ export function mountAsciiSculpture({
       // Ignore pointer capture failures on synthetic or detached pointers
     }
 
-    emitOrbit(true);
     event.preventDefault();
   }
 
@@ -1761,8 +2523,6 @@ export function mountAsciiSculpture({
     velYaw += (instVelYaw - velYaw) * velAlpha;
     velPitch += (instVelPitch - velPitch) * velAlpha;
 
-    emitOrbit(true);
-
     if (prefersReducedMotion) {
       renderFrame(STATIC_TIME);
     }
@@ -1808,13 +2568,18 @@ export function mountAsciiSculpture({
   }
 
   function setHighlight(target: SculptureHighlight) {
-    if (destroyed || highlightTarget === target) return;
-    highlightTarget = target;
+    const nextTarget: Exclude<SculptureHighlight, "pillar"> =
+      target === "pillar" ? null : target;
+    if (destroyed || highlightTarget === nextTarget) return;
+    highlightTarget = nextTarget;
 
     if (prefersReducedMotion) {
-      morphTyrell = target === "tyrell" ? 1 : 0;
-      morphBlog = target === "blog" ? 1 : 0;
-      morphWorks = target === "works" ? 1 : 0;
+      morphTyrell = nextTarget === "tyrell" ? 1 : 0;
+      morphBlog = nextTarget === "blog" ? 1 : 0;
+      morphWorks = nextTarget === "works" ? 1 : 0;
+      morphX = nextTarget === "x" ? 1 : 0;
+      morphGithub = nextTarget === "github" ? 1 : 0;
+      morphLinkedin = nextTarget === "linkedin" ? 1 : 0;
       renderFrame(STATIC_TIME);
     }
   }

@@ -3,12 +3,13 @@ import { getCollection } from "astro:content";
 import type { Lang } from "../i18n/ui";
 import { ui } from "../i18n/ui";
 import { localizePath, useTranslations } from "../i18n/utils";
+import PresenceHud from "./PresenceHud.astro";
 
 export type Props = {
   lang: Lang;
   /** Where the language switch goes: same content when it exists. */
   switchTarget: { lang: Lang; href: string };
-  /** Hide nav links and show telemetry header (used on the Home page). */
+  /** Hide nav links (used on the Home page). */
   hideNav?: boolean;
 };
 
@@ -70,24 +71,7 @@ const langBracketClass =
 
 {
   hideNav ? (
-    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2">
-      <div
-        class="header-status inline-flex items-center gap-2 font-pixel text-[12px] tracking-[0.04em] tabular-nums select-none"
-        data-header-status
-        data-mode="clock"
-        aria-hidden="true"
-      >
-        <span class="header-status-dot"></span>
-        <span class="header-status-readout">
-          <span class="header-status-layer header-status-clock" data-header-clock>
-            SCL · --:--
-          </span>
-          <span class="header-status-layer header-status-telemetry" data-header-telemetry>
-            yaw 0° · pitch 0°
-          </span>
-        </span>
-      </div>
-
+    <header class="flex items-center justify-end gap-3 sm:gap-4 pt-6 sm:pt-10 pb-2">
       <a
         class={langSwitchClass}
         href={switchTarget.href}
@@ -104,10 +88,11 @@ const langBracketClass =
         </span>
         <span class={langBracketClass} aria-hidden="true">]</span>
       </a>
+      <PresenceHud lang={lang} />
     </header>
   ) : archiveHeader ? (
-    <header class="pt-6 sm:pt-10 pb-2 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+    <header class="pt-6 sm:pt-10 pb-2 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
         <a
           class="group inline-flex items-center justify-center text-[#EEEEE2]/45 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 rounded-sm px-1 py-1 -ml-1 transition-colors"
           href={backLink.href}
@@ -157,7 +142,7 @@ const langBracketClass =
         </h1>
       </div>
 
-      <div class="flex items-center gap-4 sm:gap-5 font-pixel text-[12px] tracking-[0.04em] shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-4 font-pixel text-[12px] tracking-[0.04em] shrink-0">
         {
           siblingLink && (
             <a
@@ -186,10 +171,12 @@ const langBracketClass =
           </span>
           <span class={langBracketClass} aria-hidden="true">]</span>
         </a>
+
+        <PresenceHud lang={lang} />
       </div>
     </header>
   ) : (
-    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2 font-pixel text-[12px] tracking-[0.04em]">
+    <header class="flex items-center justify-between gap-2.5 sm:gap-4 pt-6 sm:pt-10 pb-2 font-pixel text-[12px] tracking-[0.04em]">
       <a
         class="group inline-flex items-center gap-2 text-[#EEEEE2]/40 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] transition-colors lowercase"
         href={backLink.href}
@@ -214,7 +201,7 @@ const langBracketClass =
         <span>{backLink.label}</span>
       </a>
 
-      <div class="flex items-center gap-4 sm:gap-5">
+      <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
         {
           siblingLink && (
             <a
@@ -243,6 +230,8 @@ const langBracketClass =
           </span>
           <span class={langBracketClass} aria-hidden="true">]</span>
         </a>
+
+        <PresenceHud lang={lang} />
       </div>
     </header>
   )
@@ -250,17 +239,7 @@ const langBracketClass =
 
 <script>
   import { scrambleText } from "../libs/ascii-scramble";
-  import { mountAsciiSculpture, type OrbitTelemetry } from "../libs/ascii-sculpture";
-
-  const SCL_FORMATTER = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/Santiago",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
-
-  const TELEMETRY_HOLD_MS = 1200;
-  const CLOCK_REFRESH_MS = 10_000;
+  import { mountAsciiSculpture } from "../libs/ascii-sculpture";
 
   let cleanup: (() => void) | null = null;
 
@@ -293,61 +272,7 @@ const langBracketClass =
       });
     }
 
-    // 2. Home live SCL clock + Roman pillar orbit telemetry swap.
-    const statusEl = document.querySelector<HTMLElement>("[data-header-status]");
-    const clockEl = statusEl?.querySelector<HTMLElement>("[data-header-clock]");
-    const telemetryEl = statusEl?.querySelector<HTMLElement>("[data-header-telemetry]");
-    if (statusEl && clockEl && telemetryEl) {
-      const updateClock = () => {
-        clockEl.textContent = `SCL · ${SCL_FORMATTER.format(new Date())}`;
-      };
-
-      updateClock();
-      const clockInterval = window.setInterval(updateClock, CLOCK_REFRESH_MS);
-
-      const onVisibilityChange = () => {
-        if (!document.hidden) updateClock();
-      };
-      document.addEventListener("visibilitychange", onVisibilityChange);
-
-      let holdTimer: number | null = null;
-      const clearHoldTimer = () => {
-        if (holdTimer !== null) {
-          window.clearTimeout(holdTimer);
-          holdTimer = null;
-        }
-      };
-
-      const onPillarOrbit = (event: Event) => {
-        const detail = (event as CustomEvent<OrbitTelemetry>).detail;
-        if (!detail) return;
-
-        const yaw = Math.round(detail.yawDeg);
-        const pitch = Math.round(detail.pitchDeg);
-        telemetryEl.textContent = `yaw ${yaw}° · pitch ${pitch}°`;
-        statusEl.dataset.mode = "telemetry";
-
-        clearHoldTimer();
-        if (!detail.dragging) {
-          holdTimer = window.setTimeout(() => {
-            holdTimer = null;
-            updateClock();
-            statusEl.dataset.mode = "clock";
-          }, TELEMETRY_HOLD_MS);
-        }
-      };
-
-      window.addEventListener("pillar:orbit", onPillarOrbit);
-
-      cleanups.push(() => {
-        window.clearInterval(clockInterval);
-        clearHoldTimer();
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-        window.removeEventListener("pillar:orbit", onPillarOrbit);
-      });
-    }
-
-    // 3. Archive header live 360°-draggable micro 3D ASCII Book/Folder.
+    // 2. Archive header live 360°-draggable micro 3D ASCII Book/Folder.
     const headerSculptureStage = document.querySelector<HTMLElement>(
       "[data-header-sculpture-stage]"
     );

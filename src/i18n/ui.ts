@@ -24,18 +24,25 @@ const en = {
   "nav.blog": "Blog",
 
   // Unified two-tone editorial intro on the home page, split around the
-  // interactive blog, portfolio, and Tyrell inline elements.
-  "home.intro.greeting": "Hello, I'm Sergio. ",
+  // interactive Tyrell, portfolio, and blog inline elements.
+  "home.intro.greeting": "I'm Sergio,",
   "home.intro.bio":
-    "I'm a software developer and open-source enthusiast with experience in fullstack development. ",
-  "home.intro.beforeBlog":
-    "In my free time, I enjoy working on personal projects and sharing my learnings on my ",
-  "home.intro.blog": "blog",
-  "home.intro.between": ". You can check out my ",
+    " a software engineer focused on products, AI, and open source. ",
+  "home.intro.building": "Currently building ",
+  "home.intro.buildingPeriod": ".",
+  "home.intro.beforePortfolio": " Explore my work in the ",
   "home.intro.portfolio": "portfolio",
-  "home.intro.afterPortfolio": " to see my recent work. ",
-  "home.intro.building": "Right now I'm building ",
+  "home.intro.beforeBlog": " and my notes on the ",
+  "home.intro.blog": "blog",
   "home.intro.end": ".",
+
+  // Secondary home paragraph with inline Bayer-dithered social links.
+  "home.social.prefix": "You can also find me on ",
+  "home.social.xPunct": ",",
+  "home.social.afterX": " ",
+  "home.social.githubPunct": ",",
+  "home.social.beforeLinkedin": " and ",
+  "home.social.end": ".",
 
   // Tagline on the Tyrell hover card, in that site's own words.
   "home.preview.building": "Operating system for governed AI agents",
@@ -80,17 +87,23 @@ const es: Record<UIKey, string> = {
   "nav.works": "Proyectos",
   "nav.blog": "Blog",
 
-  "home.intro.greeting": "Hola, soy Sergio. ",
+  "home.intro.greeting": "Soy Sergio,",
   "home.intro.bio":
-    "Soy desarrollador de software y entusiasta del open source, con experiencia en desarrollo fullstack. ",
-  "home.intro.beforeBlog":
-    "En mi tiempo libre trabajo en proyectos personales y comparto lo que aprendo en mi ",
-  "home.intro.blog": "blog",
-  "home.intro.between": ". Puedes revisar mi ",
+    " ingeniero de software enfocado en productos, IA y open source. ",
+  "home.intro.building": "Actualmente construyo ",
+  "home.intro.buildingPeriod": ".",
+  "home.intro.beforePortfolio": " Puedes ver mi trabajo en el ",
   "home.intro.portfolio": "portafolio",
-  "home.intro.afterPortfolio": " para ver mi trabajo reciente. ",
-  "home.intro.building": "Ahora mismo construyo ",
+  "home.intro.beforeBlog": " y mis notas en el ",
+  "home.intro.blog": "blog",
   "home.intro.end": ".",
+
+  "home.social.prefix": "También me encuentras en ",
+  "home.social.xPunct": ",",
+  "home.social.afterX": " ",
+  "home.social.githubPunct": "",
+  "home.social.beforeLinkedin": " y ",
+  "home.social.end": ".",
 
   "home.preview.building": "Sistema operativo de agentes de IA gobernados",
 

@@ -33,6 +33,8 @@ export type Props = {
   center?: boolean;
   /** Hide the top navigation links (used on the home page). */
   hideNav?: boolean;
+  /** Hide the footer social dock (used on the home page where socials live inline in Hero). */
+  hideSocialDock?: boolean;
 };
 
 const {
@@ -43,6 +45,7 @@ const {
   autoLocale = false,
   center = false,
   hideNav = false,
+  hideSocialDock = hideNav,
 } = Astro.props;
 
 const t = useTranslations(lang);
@@ -179,10 +182,18 @@ const languageAlternates = alternate
     )}
   >
     <Header lang={lang} switchTarget={switchTarget} hideNav={hideNav} />
-    <main class={cn("grow", center && "flex justify-center items-center")}>
+    <main
+      class={cn(
+        "grow",
+        center &&
+          (hideNav
+            ? "flex justify-start items-center"
+            : "flex justify-center items-center")
+      )}
+    >
       <slot />
     </main>
-    <Footer lang={lang} />
+    <Footer lang={lang} hideSocialDock={hideSocialDock} />
     <PresenceStage lang={lang} />
 
     <script>

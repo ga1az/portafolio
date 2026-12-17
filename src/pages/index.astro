@@ -3,6 +3,13 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Hero from "../components/Hero.astro";
 ---
 
-<BaseLayout center hideNav lang="en" alternate={{ lang: "es", href: "/es/" }} autoLocale>
+<BaseLayout
+  center
+  hideNav
+  hideSocialDock
+  lang="en"
+  alternate={{ lang: "es", href: "/es/" }}
+  autoLocale
+>
   <Hero lang="en" />
 </BaseLayout>
