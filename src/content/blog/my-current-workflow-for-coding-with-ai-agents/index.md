@@ -40,7 +40,7 @@ I moved through several stages as new tools showed up for coordinating agents:
 
 - Direct provider CLIs in plain terminals: I started running [Claude Code](https://claude.com/product/claude-code), [Codex](https://openai.com/codex/), and [Gemini CLI](https://geminicli.com/).
 - Early orchestrators: next I tried [Paradev](https://paradev.com/) (formerly Superset) and [Paseo](https://paseo.sh/).
-- Terminal harnesses and CLIs from X: I also spent time with [OpenCode](https://opencode.ai/), [Pi](https://pi.dev/), [Oh My Pi](https://omp.sh/), [Amp](https://ampcode.com/), [Capy](https://capy.ai/), and [Herdr](https://herdr.dev/) (CLI, TUI, and app).
+- Terminal harnesses and CLIs from X: I also spent time with [OpenCode](https://opencode.ai/), [Pi](https://pi.dev/), [Oh My Pi](https://omp.sh/), [Amp](https://ampcode.com/), [Capy](https://capy.ai/), and [Herdr](https://herdr.dev/) (TUI and app).
 - Multi-agent desktop environments: I tested [Orca](https://orca.dev/), [Synara](https://www.trysynara.com/), [MonoCode](https://www.usemono.dev/), [Super Engineering](https://super.engineering/), and [T3 Code](https://t3.codes/).
 
 There is no need to review every tool one by one. The value of trying so many was figuring out what I actually want when building software.
@@ -49,7 +49,7 @@ There is no need to review every tool one by one. The value of trying so many wa
 
 Everyone develops differently, and almost all of these apps are shaped around one specific way of working.
 
-In my case, I want things to feel very automatic, similar to how many people use [Grok Bot](https://x.ai/bot) connected to other tools to orchestrate code. At the same time, I still want full detail-level control whenever I want it: inspect what the agent did, look at the lines of code, compare the pull request, and merge everything inside one harness or IDE.
+In my case, I want things to feel very automatic, similar to how many people use [Grok Bot](https://x.ai/bot) connected to other tools to orchestrate code. At the same time, I still want full detail-level control whenever I want it: inspect what the agent did, look at the lines of code, compare the pull request, and merge everything inside one harness or ADE.
 
 Several tools fit parts of that, including Orca, Paradev, Synara, and T3 Code.
 
@@ -63,9 +63,23 @@ T3 Code has plenty of features, yet they get straight to the point and stay out 
 
 ## How I organize my workspace today
 
-Instead of opening each repository by itself, I create a small workspace folder per product, such as `striker-t3`, where the different repositories I work on are linked together.
+Instead of opening each repository by itself, I create a small workspace folder per product, such as `project-x-t3`, where the different repositories I work on are linked together.
 
-Inside that folder I do not code directly. I treat it as a project orchestrator that spins up isolated worktrees in the linked repositories.
+Inside that folder I do not code directly. I treat it as a project orchestrator that holds the general rules, notes, and evidence while spinning up isolated worktrees in the linked repositories. In abstract terms it looks roughly like this:
+
+```text frame="none"
+project-x-t3/
+├── AGENTS.md              # orchestrator rules and working conventions
+├── CLAUDE.md -> AGENTS.md # same guidelines for any model
+├── GEMINI.md -> AGENTS.md
+└── research/              # plans, notes, and evidence (videos or screenshots)
+
+linked repos in T3 Code:
+├── project-x-web          # frontend (isolated worktrees per task)
+├── project-x-api          # backend (isolated worktrees per task)
+├── project-x-infra        # infrastructure
+└── project-x-docs         # documentation
+```
 
 I talk to the main orchestrator to hand out tasks, and from there it opens new threads or launches subagents:
 
@@ -84,16 +98,16 @@ Even if it spends a few more tokens, I prefer having the agent test the app befo
 4. Once it looks good, we open the pull request and I review the code fast by hand.
 5. When I spot something, I leave comments straight on the lines of code in GitHub and tell the agent to read my comments and fix them. We iterate like that until it is clean and merge.
 
-Thanks to years of building without AI, I have sharpened a clinical eye for spotting common code issues in PRs quickly without reading every single line from scratch.
+When it comes to simple, straightforward bugs, I run almost the same flow with less manual involvement: another agent acts as a blind auditor, reviews the changes from scratch, verifies everything looks right, and leaves it merged into staging.
 
 ## Workflow summary
 
 | Stage | How I handle it |
 | --- | --- |
-| Workspace | Small folder per product, like `striker-t3`, with linked repos and no direct coding inside it |
+| Workspace | Small folder per product, like `project-x-t3`, holding orchestrator rules and linked repos with no direct coding inside it |
 | Orchestration | Main orchestrator in T3 Code that spins up isolated worktrees and delegates to threads or subagents |
 | Direct control | Jump into any thread whenever I want to steer it, then hand it back to the main orchestrator |
 | Visual evidence | The agent tests in Chrome with Playwright MCP like a real user and returns a video or screenshots |
-| Review and merge | Fast manual PR review on GitHub, inline comments on the code, and quick agent fixes until merge |
+| Review and merge | Fast manual PR review on GitHub with inline comments, or a blind auditor agent straight to staging for simple bugs |
 
 Today that mix gives me the exact balance I was looking for: plenty of automation to move fast, with full control whenever I want to step into the details.
