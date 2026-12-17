@@ -1,11 +1,13 @@
 ---
-import { Image } from "astro:assets";
+import { getImage } from "astro:assets";
 import { TILES } from "../data/tiles";
+import type { BayerTileSpec } from "../libs/bayer-tiles";
 import { cn } from "../libs/utils";
 
 /**
- * App-icon tile for a project or post. Unknown or missing `icon` falls back
- * to the entry's initials on a neutral tile, so content never renders blank.
+ * 2D Bayer-dithered dot-matrix icon tile for a project, post, or inline brand
+ * link. Unknown or missing `icon` falls back to the entry's initials rendered
+ * in the same dot-matrix style, so content never renders blank.
  */
 export type Props = {
   icon?: string;
@@ -13,7 +15,7 @@ export type Props = {
   label: string;
   size?: "2xs" | "xs" | "sm" | "md";
   class?: string;
-  /** data-* hooks pass through to the tile element (the hover script uses them). */
+  /** data-* hooks pass through to the tile stage element. */
   [key: `data-${string}`]: string | boolean | undefined;
 };
 
@@ -22,164 +24,98 @@ const { icon, label, size = "md", class: className, ...rest } = Astro.props;
 const tile = icon ? TILES[icon] : undefined;
 
 const box = {
-  "2xs": "size-5 rounded-[5px]",
-  xs: "size-[26px] rounded-[7px]",
-  sm: "size-7 rounded-[7px]",
-  md: "size-12 rounded-xl",
+  "2xs": "size-[32px] sm:size-[36px]",
+  xs: "size-[26px] sm:size-[30px]",
+  sm: "size-10",
+  md: "size-14",
 }[size];
-
-// The mark takes roughly 58% of the box.
-const mark = { "2xs": "size-3", xs: "size-[15px]", sm: "size-4", md: "size-7" }[size];
 
 const initials = label
   .replace(/^\[.*?\]\s*/, "")
   .split(/\s+/)
   .filter(Boolean)
   .slice(0, 2)
-  .map((word) => word[0]?.toUpperCase())
+  .map((word) => (Array.from(word)[0] ?? "").toUpperCase())
   .join("");
 
-const outline = (tile?.kind === "image" || tile?.kind === "tyrell") && tile.outline;
-const uid = tile?.kind === "tyrell" ? Math.random().toString(36).slice(2, 7) : "";
+let spec: BayerTileSpec;
+
+if (!tile) {
+  spec = { kind: "initials", text: initials };
+} else if (tile.kind === "path") {
+  spec = {
+    kind: "path",
+    path: tile.path,
+    tint: tile.tint,
+    ...(tile.specular ? { specular: tile.specular } : {}),
+  };
+} else if (tile.kind === "image") {
+  const maxSide = 96;
+  const srcW = tile.src.width || maxSide;
+  const srcH = tile.src.height || maxSide;
+  const scale = maxSide / Math.max(srcW, srcH);
+  const optimized = await getImage({
+    src: tile.src,
+    width: Math.max(1, Math.round(srcW * scale)),
+    height: Math.max(1, Math.round(srcH * scale)),
+    format: "png",
+  });
+  spec = {
+    kind: "image",
+    src: optimized.src,
+    ...(tile.maskMode ? { mode: tile.maskMode } : {}),
+    tint: tile.tint,
+    ...(tile.specular ? { specular: tile.specular } : {}),
+  };
+} else {
+  spec = {
+    kind: tile.kind,
+    tint: tile.tint,
+    ...(tile.specular ? { specular: tile.specular } : {}),
+  };
+}
 ---
 
 <span
   class={cn(
-    "flex shrink-0 items-center justify-center overflow-hidden select-none",
+    "inline-block shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 group-focus-within:scale-110 motion-reduce:transition-none",
     box,
-    outline && "border border-[#3A3A36]",
-    !tile && "border border-[#2A2A2A] bg-[#1C1C1C]",
     className
   )}
-  style={tile && tile.bg !== "transparent" ? `background-color: ${tile.bg}` : undefined}
+  data-bayer-tile-stage
+  data-bayer-tile={JSON.stringify(spec)}
   role="img"
   aria-label={tile?.title ?? label}
   {...rest}
 >
-  {
-    tile?.kind === "path" && (
-      <svg class={mark} viewBox="0 0 24 24" aria-hidden="true">
-        <path d={tile.path} fill={tile.fg} />
-      </svg>
-    )
-  }
-  {
-    tile?.kind === "braces" && (
-      <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M8.5 3.5H7.8C6.2 3.5 5.5 4.3 5.5 5.9v3.2c0 1.5-.6 2.3-2 2.9 1.4.6 2 1.4 2 2.9v3.2c0 1.6.7 2.4 2.3 2.4h.7M15.5 3.5h.7c1.6 0 2.3.8 2.3 2.4v3.2c0 1.5.6 2.3 2 2.9-1.4.6-2 1.4-2 2.9v3.2c0 1.6-.7 2.4-2.3 2.4h-.7"
-          stroke={tile.fg}
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        />
-      </svg>
-    )
-  }
-  {
-    tile?.kind === "oracle" && (
-      <svg class={mark} viewBox="0 0 26 26" fill="none" aria-hidden="true">
-        <rect x="2" y="7" width="22" height="12" rx="6" stroke={tile.fg} stroke-width="3" />
-      </svg>
-    )
-  }
-  {
-    tile?.kind === "tyrell" && (
-      <svg class="size-full" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient
-            id={`tyrell-left-${uid}`}
-            x1="20"
-            y1="22"
-            x2="20"
-            y2="60"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#bcd3fa" />
-            <stop offset="45%" stop-color="#245ab0" />
-            <stop offset="100%" stop-color="#0b1c3e" stop-opacity="0.1" />
-          </linearGradient>
-          <linearGradient
-            id={`tyrell-right-${uid}`}
-            x1="44"
-            y1="22"
-            x2="44"
-            y2="60"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#9dbcf0" />
-            <stop offset="45%" stop-color="#17469f" />
-            <stop offset="100%" stop-color="#071540" stop-opacity="0.08" />
-          </linearGradient>
-          <linearGradient
-            id={`tyrell-top-l-${uid}`}
-            x1="12"
-            y1="14"
-            x2="32"
-            y2="36"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#f7f9fc" />
-            <stop offset="100%" stop-color="#1a1d24" />
-          </linearGradient>
-          <linearGradient
-            id={`tyrell-top-r-${uid}`}
-            x1="52"
-            y1="14"
-            x2="32"
-            y2="36"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#e2e8f4" />
-            <stop offset="100%" stop-color="#151820" />
-          </linearGradient>
-          <linearGradient
-            id={`tyrell-rim-${uid}`}
-            x1="8"
-            y1="22"
-            x2="56"
-            y2="22"
-            gradientUnits="userSpaceOnUse"
-          >
-            <stop offset="0%" stop-color="#9dbcf0" stop-opacity="0.75" />
-            <stop offset="50%" stop-color="#eef4ff" />
-            <stop offset="100%" stop-color="#8aaee8" stop-opacity="0.7" />
-          </linearGradient>
-        </defs>
-        <polygon points="8,22 32,36 32,60 8,46" fill={`url(#tyrell-left-${uid})`} />
-        <polygon points="32,36 56,22 56,46 32,60" fill={`url(#tyrell-right-${uid})`} />
-        <line x1="32" y1="36" x2="32" y2="60" stroke="#06080d" stroke-width="2" opacity="0.85" />
-        <polygon points="32,8 32,36 8,22" fill={`url(#tyrell-top-l-${uid})`} />
-        <polygon points="32,8 56,22 32,36" fill={`url(#tyrell-top-r-${uid})`} />
-        <polyline
-          points="8,22 32,36 56,22"
-          fill="none"
-          stroke={`url(#tyrell-rim-${uid})`}
-          stroke-width="1.8"
-          stroke-linejoin="round"
-        />
-      </svg>
-    )
-  }
-  {
-    tile?.kind === "image" && (
-      <Image
-        src={tile.src}
-        alt=""
-        width={96}
-        height={96}
-        fit="cover"
-        class="size-full object-cover"
-        loading="lazy"
-        decoding="async"
-      />
-    )
-  }
-  {
-    !tile && (
-      <span class:list={["font-bold text-[#EEEEE2]", size === "md" ? "text-sm" : "text-[10px]"]}>
-        {initials}
-      </span>
-    )
-  }
+  <canvas
+    class="size-full block"
+    data-bayer-tile-canvas
+    aria-hidden="true"
+  ></canvas>
 </span>
+
+<script>
+  import { initBayerTiles } from "../libs/bayer-tiles";
+
+  let cleanupBayerTiles: (() => void) | null = null;
+
+  function destroyBayerTiles() {
+    cleanupBayerTiles?.();
+    cleanupBayerTiles = null;
+  }
+
+  function mountBayerTiles() {
+    destroyBayerTiles();
+    cleanupBayerTiles = initBayerTiles();
+  }
+
+  document.addEventListener("astro:page-load", mountBayerTiles);
+  document.addEventListener("astro:before-swap", destroyBayerTiles);
+  window.addEventListener("pagehide", (event) => {
+    if (!event.persisted) destroyBayerTiles();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) mountBayerTiles();
+  });
+</script>

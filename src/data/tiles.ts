@@ -17,42 +17,158 @@ import elyx from "../assets/tiles/elyx.png";
 import t3code from "../assets/tiles/t3code.png";
 
 /**
- * The little app-icon tile shown next to every project and post.
+ * The Bayer-dithered dot-matrix icon tile shown next to every project, post,
+ * and inline brand link.
  *
  * Content picks a tile with `icon: "<key>"` in frontmatter. Brand marks come
- * from simple-icons (a 24x24 path); the two marks it does not ship (Oracle,
- * and our own snippet braces) are drawn inline in Tile.astro; the two raster
- * favicons go through <Image>, so a 1600px source ships as a 96px WebP.
+ * from simple-icons (a 24x24 path); the marks it does not ship (Oracle,
+ * Tyrell, and our own snippet braces) are rasterized procedurally by
+ * `src/libs/bayer-tiles.ts`; raster favicons are proportionally downscaled to
+ * a 96px max side PNG in `Tile.astro` and sampled via `maskMode`.
  *
- * `bg` is the tile background, `fg` the mark color. White marks on the brand
- * color read best on the dark page; the light-background tiles (Google Maps,
- * Next.js) keep their brand mark color instead.
+ * Each tile defines a brand `tint` used for rest/active dot coloring, an
+ * optional `specular` highlight color for hover/focus shimmer, and (for raster
+ * `"image"` tiles) an optional `maskMode` (`"contrast" | "luminance" | "gradient"`)
+ * guiding raster-to-dot extraction.
  */
 export type Tile =
-  | { kind: "path"; bg: string; fg: string; path: string; title: string }
-  | { kind: "braces" | "oracle"; bg: string; fg: string; title: string }
-  | { kind: "tyrell"; bg: string; title: string; outline?: boolean }
-  /** `outline`: a dark favicon would vanish against the page without a hairline. */
-  | { kind: "image"; bg: string; src: ImageMetadata; title: string; outline?: boolean };
+  | {
+      kind: "path";
+      path: string;
+      title: string;
+      tint: string;
+      specular?: string;
+    }
+  | {
+      kind: "braces" | "oracle";
+      title: string;
+      tint: string;
+      specular?: string;
+    }
+  | {
+      kind: "tyrell";
+      title: string;
+      tint: string;
+      specular?: string;
+    }
+  /** `maskMode` guides raster-to-dot extraction. */
+  | {
+      kind: "image";
+      src: ImageMetadata;
+      title: string;
+      tint: string;
+      specular?: string;
+      maskMode?: "contrast" | "luminance" | "gradient";
+    };
 
 export const TILES: Record<string, Tile> = {
-  go: { kind: "path", bg: "#00ADD8", fg: "#FFFFFF", path: siGo.path, title: siGo.title },
-  react: { kind: "path", bg: "#61DAFB", fg: "#0B1F2A", path: siReact.path, title: siReact.title },
-  googlemaps: { kind: "path", bg: "#F5F5F0", fg: "#4285F4", path: siGooglemaps.path, title: siGooglemaps.title },
-  turso: { kind: "path", bg: "#4FF8D2", fg: "#0B2B2A", path: siTurso.path, title: siTurso.title },
-  grafana: { kind: "path", bg: "#F46800", fg: "#FFFFFF", path: siGrafana.path, title: siGrafana.title },
-  typescript: { kind: "path", bg: "#3178C6", fg: "#FFFFFF", path: siTypescript.path, title: siTypescript.title },
-  rabbitmq: { kind: "path", bg: "#FF6600", fg: "#FFFFFF", path: siRabbitmq.path, title: siRabbitmq.title },
-  nextjs: { kind: "path", bg: "#F5F5F0", fg: "#000000", path: siNextdotjs.path, title: siNextdotjs.title },
+  go: {
+    kind: "path",
+    path: siGo.path,
+    title: siGo.title,
+    tint: "#38bdf8",
+  },
+  react: {
+    kind: "path",
+    path: siReact.path,
+    title: siReact.title,
+    tint: "#61dafb",
+  },
+  googlemaps: {
+    kind: "path",
+    path: siGooglemaps.path,
+    title: siGooglemaps.title,
+    tint: "#60a5fa",
+  },
+  turso: {
+    kind: "path",
+    path: siTurso.path,
+    title: siTurso.title,
+    tint: "#4ff8d2",
+  },
+  grafana: {
+    kind: "path",
+    path: siGrafana.path,
+    title: siGrafana.title,
+    tint: "#fb923c",
+  },
+  typescript: {
+    kind: "path",
+    path: siTypescript.path,
+    title: siTypescript.title,
+    tint: "#60a5fa",
+  },
+  rabbitmq: {
+    kind: "path",
+    path: siRabbitmq.path,
+    title: siRabbitmq.title,
+    tint: "#fb923c",
+  },
+  nextjs: {
+    kind: "path",
+    path: siNextdotjs.path,
+    title: siNextdotjs.title,
+    tint: "#f5f5f0",
+  },
 
-  snippet: { kind: "braces", bg: "#6D5DFC", fg: "#FFFFFF", title: "Snippet Manager" },
-  oracle: { kind: "oracle", bg: "#C74634", fg: "#FFFFFF", title: "Oracle Cloud" },
-  tyrell: { kind: "tyrell", bg: "transparent", title: "Tyrell" },
+  snippet: {
+    kind: "braces",
+    title: "Snippet Manager",
+    tint: "#a78bfa",
+  },
+  oracle: {
+    kind: "oracle",
+    title: "Oracle Cloud",
+    tint: "#f87171",
+  },
+  tyrell: {
+    kind: "tyrell",
+    title: "Tyrell",
+    tint: "#93c5fd",
+    specular: "#e0f2fe",
+  },
 
-  portfolio: { kind: "image", bg: "#2FB2C8", src: favicon, title: "ga1az.com" },
-  superset: { kind: "image", bg: "#1C1C1C", src: superset, title: "Superset", outline: true },
-  striker: { kind: "image", bg: "#0B0C10", src: striker, title: "Striker", outline: true },
-  vontrack: { kind: "image", bg: "#1D2127", src: vontrack, title: "Vontrack", outline: true },
-  elyx: { kind: "image", bg: "#151515", src: elyx, title: "Elyx", outline: true },
-  t3code: { kind: "image", bg: "#000000", src: t3code, title: "T3 Code", outline: true },
+  portfolio: {
+    kind: "image",
+    src: favicon,
+    title: "ga1az.com",
+    tint: "#22d3ee",
+    specular: "#c4b5fd",
+    maskMode: "gradient",
+  },
+  superset: {
+    kind: "image",
+    src: superset,
+    title: "Superset",
+    tint: "#e5e5e5",
+    maskMode: "contrast",
+  },
+  striker: {
+    kind: "image",
+    src: striker,
+    title: "Striker",
+    tint: "#f5f5f0",
+    maskMode: "contrast",
+  },
+  vontrack: {
+    kind: "image",
+    src: vontrack,
+    title: "Vontrack",
+    tint: "#38bdf8",
+    maskMode: "contrast",
+  },
+  elyx: {
+    kind: "image",
+    src: elyx,
+    title: "Elyx",
+    tint: "#60a5fa",
+    maskMode: "luminance",
+  },
+  t3code: {
+    kind: "image",
+    src: t3code,
+    title: "T3 Code",
+    tint: "#f5f5f0",
+    maskMode: "contrast",
+  },
 };

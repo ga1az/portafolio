@@ -27,14 +27,14 @@ const t = useTranslations(lang);
             target="_blank"
             rel="noopener noreferrer"
             data-sculpture-target="tyrell"
-            class="inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-[#EEEEE2]/75 focus-visible:text-[#EEEEE2]/75 transition-colors"
+            class="group inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-blue-200 focus-visible:text-blue-200 transition-colors"
           ><Tile
               icon={BUILDING.icon}
               label={BUILDING.name}
               size="xs"
-              class="inline-flex relative top-[3px] sm:top-[3.5px] size-[21px] sm:size-6 rounded-[5.5px] sm:rounded-[6px] shrink-0"
+              class="relative top-[6px] sm:top-[7px] -my-2"
             /><span
-              class="underline decoration-[#EEEEE2]/50 hover:decoration-[#EEEEE2] underline-offset-[6px] decoration-[1.5px] transition-colors"
+              class="underline decoration-[#EEEEE2]/50 group-hover:decoration-blue-300/80 group-focus-visible:decoration-blue-300/80 underline-offset-[6px] decoration-[1.5px] transition-colors"
               >{BUILDING.name}</span
             ></a
           ><span class="text-[#EEEEE2]/58">{t("home.intro.buildingPeriod")}</span></span
