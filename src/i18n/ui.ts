@@ -53,6 +53,14 @@ const en = {
   // Accessible name of the social-links dock in the footer.
   "footer.social": "Social links",
 
+  // Subtle bottom-right live presence & unique-visitor HUD (PresenceStage.astro).
+  "metrics.label": "Site activity",
+  "metrics.online": "{n} online",
+  "metrics.visitor": "{n} visitor",
+  "metrics.visitors": "{n} visitors",
+  "metrics.selfTag": "YOU",
+  "metrics.last30d": "{n} in 30d",
+
   // Accessible name of the floating scroll-minimap rail on archive pages.
   "rail.label": "Quick navigation",
 
@@ -96,6 +104,12 @@ const es: Record<UIKey, string> = {
   "work.live": "Ver sitio",
 
   "footer.social": "Redes",
+  "metrics.label": "Actividad del sitio",
+  "metrics.online": "{n} en línea",
+  "metrics.visitor": "{n} visitante",
+  "metrics.visitors": "{n} visitantes",
+  "metrics.selfTag": "TÚ",
+  "metrics.last30d": "{n} en 30d",
   "rail.label": "Navegación rápida",
 
   "notFound.title": "Página no encontrada",

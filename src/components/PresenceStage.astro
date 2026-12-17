@@ -1,0 +1,400 @@
+---
+import { ui, type Lang } from "../i18n/ui";
+import { LOCALE, useTranslations } from "../i18n/utils";
+
+/**
+ * Persistent bottom presence promenade + minimal pixel-ASCII metrics HUD.
+ *
+ * Uses `transition:persist="presence-stage"` so the wandering ASCII figures
+ * keep strolling seamlessly across Home navigations (`/` and `/es/`) without
+ * resetting their canvas context, while hiding and pausing on non-home routes.
+ * The minimal bottom-right counter stays active across all pages and fades in
+ * once the first valid MetricsSnapshot arrives.
+ */
+export type Props = { lang: Lang };
+
+function isHomeRoute(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  return clean === "/" || clean === "/es";
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const showWanderersInitial = isHomeRoute(Astro.url.pathname);
+
+const i18nTable = {
+  en: {
+    locale: LOCALE.en.tag,
+    label: ui.en["metrics.label"],
+    online: ui.en["metrics.online"],
+    visitor: ui.en["metrics.visitor"],
+    visitors: ui.en["metrics.visitors"],
+    selfTag: ui.en["metrics.selfTag"],
+  },
+  es: {
+    locale: LOCALE.es.tag,
+    label: ui.es["metrics.label"],
+    online: ui.es["metrics.online"],
+    visitor: ui.es["metrics.visitor"],
+    visitors: ui.es["metrics.visitors"],
+    selfTag: ui.es["metrics.selfTag"],
+  },
+} as const;
+---
+
+<div
+  transition:persist="presence-stage"
+  data-presence-stage
+  data-metrics-i18n={JSON.stringify(i18nTable)}
+>
+  <div
+    class:list={[
+      "fixed inset-x-0 bottom-3 sm:bottom-5 h-[84px] sm:h-[96px] z-20 pointer-events-none select-none overflow-visible",
+      !showWanderersInitial && "hidden",
+    ]}
+    data-wanderers-stage
+    aria-hidden="true"
+  >
+    <canvas class="size-full block" data-wanderers-canvas aria-hidden="true"></canvas>
+  </div>
+
+  <div
+    class="presence-hud-root fixed right-4 bottom-4 sm:right-6 sm:bottom-5 z-30 pointer-events-auto invisible opacity-0 transition-opacity duration-300 motion-reduce:transition-none"
+    data-presence-hud-wrapper
+  >
+    <div
+      class="presence-hud font-pixel relative inline-flex items-center gap-2.5 px-1 py-0.5 text-[12px] sm:text-[13px] leading-none tracking-[0.04em] tabular-nums text-[#EEEEE2] select-none opacity-40 hover:opacity-95 focus-within:opacity-95 transition-opacity duration-300 ease-out motion-reduce:transition-none"
+      role="group"
+      aria-label={t("metrics.label")}
+      data-presence-hud
+    >
+      <span class="inline-flex items-center gap-1.5" data-presence-online-group>
+        <svg
+          class="presence-icon-online w-3 h-3 shrink-0"
+          viewBox="0 0 12 12"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <rect x="4" y="4" width="4" height="4" fill="rgba(74,222,128,0.16)" />
+          <rect x="4" y="3" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
+          <rect x="4" y="8" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
+          <rect x="3" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
+          <rect x="8" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
+          <rect x="5" y="5" width="2" height="2" fill="#4ade80" />
+          <g class="presence-beacon-rays motion-reduce:animate-none" fill="#4ade80">
+            <rect x="5" y="1" width="2" height="1" />
+            <rect x="5" y="10" width="2" height="1" />
+            <rect x="1" y="5" width="1" height="2" />
+            <rect x="10" y="5" width="1" height="2" />
+          </g>
+        </svg>
+        <span data-presence-online></span>
+      </span>
+
+      <span class="text-[#EEEEE2]/35" aria-hidden="true">&middot;</span>
+
+      <span class="inline-flex items-center gap-1.5" data-presence-unique-group>
+        <svg
+          class="presence-icon-visitors w-3 h-3 shrink-0"
+          viewBox="0 0 12 12"
+          shape-rendering="crispEdges"
+          aria-hidden="true"
+        >
+          <rect x="4" y="2" width="4" height="3" fill="rgba(238,238,226,0.14)" />
+          <rect x="4" y="6" width="4" height="1" fill="rgba(238,238,226,0.14)" />
+          <rect x="3" y="7" width="6" height="3" fill="rgba(238,238,226,0.14)" />
+          <rect x="4" y="1" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="3" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="8" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="5" y="3" width="2" height="1" fill="#EEEEE2" fill-opacity="0.92" />
+          <rect x="4" y="5" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="2" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="8" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="2" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="9" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
+          <rect x="2" y="10" width="8" height="1" fill="#EEEEE2" fill-opacity="0.55" />
+        </svg>
+        <span data-presence-unique></span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes presence-beacon-pulse {
+    0%,
+    100% {
+      opacity: 0.22;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  .presence-icon-online {
+    filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.35));
+  }
+
+  .presence-icon-visitors {
+    filter: drop-shadow(0 0 3px rgba(238, 238, 226, 0.18));
+  }
+
+  .presence-beacon-rays {
+    animation: presence-beacon-pulse 2.4s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .presence-beacon-rays {
+      animation: none;
+      opacity: 0.45;
+    }
+  }
+</style>
+
+<script>
+  import type { Lang } from "../i18n/ui";
+  import {
+    mountAsciiWanderers,
+    type AsciiWanderersHandle,
+  } from "../libs/metrics/ascii-wanderers";
+  import {
+    notifyRouteChange,
+    startPresence,
+    subscribePresence,
+  } from "../libs/metrics/client";
+  import type { MetricsSnapshot } from "../libs/metrics/types";
+
+  type MetricsCopy = {
+    locale: string;
+    label: string;
+    online: string;
+    visitor: string;
+    visitors: string;
+    selfTag: string;
+  };
+
+  type MetricsI18nTable = Record<Lang, MetricsCopy>;
+
+  const FALLBACK_I18N: MetricsI18nTable = {
+    en: {
+      locale: "en-US",
+      label: "Site activity",
+      online: "{n} online",
+      visitor: "{n} visitor",
+      visitors: "{n} visitors",
+      selfTag: "YOU",
+    },
+    es: {
+      locale: "es-ES",
+      label: "Actividad del sitio",
+      online: "{n} en línea",
+      visitor: "{n} visitante",
+      visitors: "{n} visitantes",
+      selfTag: "TÚ",
+    },
+  };
+
+  function isHomeRoute(pathname: string): boolean {
+    const clean = pathname.replace(/\/+$/, "") || "/";
+    return clean === "/" || clean === "/es";
+  }
+
+  function getActiveLang(): Lang {
+    return document.documentElement.lang === "es" ? "es" : "en";
+  }
+
+  function parseI18nTable(raw: string | undefined): MetricsI18nTable {
+    if (!raw) return FALLBACK_I18N;
+    try {
+      const parsed = JSON.parse(raw) as Partial<MetricsI18nTable>;
+      if (parsed.en && parsed.es) {
+        return {
+          en: { ...FALLBACK_I18N.en, ...parsed.en },
+          es: { ...FALLBACK_I18N.es, ...parsed.es },
+        };
+      }
+    } catch {
+      // Fall back to default copy if dataset is malformed.
+    }
+    return FALLBACK_I18N;
+  }
+
+  function createFormatter(locale: string): Intl.NumberFormat {
+    try {
+      return new Intl.NumberFormat(locale, { useGrouping: "always" });
+    } catch {
+      return new Intl.NumberFormat(locale);
+    }
+  }
+
+  function setTextIfChanged(el: HTMLElement, next: string): void {
+    if (el.textContent !== next) {
+      el.textContent = next;
+    }
+  }
+
+  type StageController = {
+    stageEl: HTMLElement;
+    container: HTMLElement;
+    hudWrapper: HTMLElement;
+    hudEl: HTMLElement;
+    onlineEl: HTMLElement;
+    uniqueEl: HTMLElement;
+    i18n: MetricsI18nTable;
+    formatters: Record<Lang, Intl.NumberFormat>;
+    wanderers: AsciiWanderersHandle;
+    unsubscribe: () => void;
+    lang: Lang;
+    latestSnapshot: MetricsSnapshot | null;
+  };
+
+  let controller: StageController | null = null;
+
+  function renderHud(ctrl: StageController, snapshot: MetricsSnapshot): void {
+    const copy = ctrl.i18n[ctrl.lang];
+    const formatter = ctrl.formatters[ctrl.lang];
+
+    const onlineCount = Math.max(0, Math.round(snapshot.onlineCount));
+    const uniqueCount = Math.max(0, Math.round(snapshot.unique.all));
+
+    const onlineFormatted = formatter.format(onlineCount);
+    const uniqueFormatted = formatter.format(uniqueCount);
+
+    const onlineLabel = copy.online.replace("{n}", onlineFormatted);
+    const uniqueLabel = (uniqueCount === 1 ? copy.visitor : copy.visitors).replace(
+      "{n}",
+      uniqueFormatted,
+    );
+    const ariaLabel = `${copy.label}: ${onlineLabel}, ${uniqueLabel}`;
+
+    setTextIfChanged(ctrl.onlineEl, onlineFormatted);
+    setTextIfChanged(ctrl.uniqueEl, uniqueFormatted);
+
+    if (ctrl.hudEl.getAttribute("aria-label") !== ariaLabel) {
+      ctrl.hudEl.setAttribute("aria-label", ariaLabel);
+    }
+
+    if (ctrl.hudWrapper.classList.contains("invisible")) {
+      ctrl.hudWrapper.classList.remove("invisible");
+      ctrl.hudWrapper.classList.add("visible");
+      requestAnimationFrame(() => {
+        ctrl.hudWrapper.classList.remove("opacity-0");
+        ctrl.hudWrapper.classList.add("opacity-100");
+      });
+    }
+  }
+
+  function syncLanguage(ctrl: StageController, nextLang: Lang): void {
+    if (ctrl.lang === nextLang) return;
+    ctrl.lang = nextLang;
+
+    const copy = ctrl.i18n[nextLang];
+    ctrl.wanderers.setSelfLabel(copy.selfTag);
+
+    if (ctrl.latestSnapshot) {
+      renderHud(ctrl, ctrl.latestSnapshot);
+    } else if (ctrl.hudEl.getAttribute("aria-label") !== copy.label) {
+      ctrl.hudEl.setAttribute("aria-label", copy.label);
+    }
+  }
+
+  function syncWanderersRoute(ctrl: StageController, pathname: string): void {
+    const showWanderers = isHomeRoute(pathname);
+    if (showWanderers) {
+      ctrl.container.classList.remove("hidden");
+      ctrl.wanderers.setEnabled(true);
+    } else {
+      ctrl.wanderers.setEnabled(false);
+      ctrl.container.classList.add("hidden");
+    }
+  }
+
+  function destroyController(): void {
+    if (!controller) return;
+    controller.unsubscribe();
+    controller.wanderers.destroy();
+    controller = null;
+  }
+
+  function mountStage(stageEl: HTMLElement, lang: Lang): StageController | null {
+    const container = stageEl.querySelector<HTMLElement>("[data-wanderers-stage]");
+    const canvas = stageEl.querySelector<HTMLCanvasElement>("[data-wanderers-canvas]");
+    const hudWrapper = stageEl.querySelector<HTMLElement>("[data-presence-hud-wrapper]");
+    const hudEl = stageEl.querySelector<HTMLElement>("[data-presence-hud]");
+    const onlineEl = stageEl.querySelector<HTMLElement>("[data-presence-online]");
+    const uniqueEl = stageEl.querySelector<HTMLElement>("[data-presence-unique]");
+
+    if (!container || !canvas || !hudWrapper || !hudEl || !onlineEl || !uniqueEl) {
+      return null;
+    }
+
+    const i18n = parseI18nTable(stageEl.dataset.metricsI18n);
+    const formatters: Record<Lang, Intl.NumberFormat> = {
+      en: createFormatter(i18n.en.locale),
+      es: createFormatter(i18n.es.locale),
+    };
+
+    const showWanderers = isHomeRoute(window.location.pathname);
+    container.classList.toggle("hidden", !showWanderers);
+
+    const wanderers = mountAsciiWanderers({
+      canvas,
+      container,
+      selfLabel: i18n[lang].selfTag,
+      initialEnabled: showWanderers,
+      getSafeRightInset: () => {
+        const rect = hudEl.getBoundingClientRect();
+        if (rect.width <= 0) return 160;
+        const rightGap = Math.max(0, window.innerWidth - rect.right);
+        return Math.ceil(rect.width + Math.max(28, rightGap + 24));
+      },
+    });
+
+    const ctrl: StageController = {
+      stageEl,
+      container,
+      hudWrapper,
+      hudEl,
+      onlineEl,
+      uniqueEl,
+      i18n,
+      formatters,
+      wanderers,
+      unsubscribe: () => {},
+      lang,
+      latestSnapshot: null,
+    };
+
+    startPresence();
+
+    ctrl.unsubscribe = subscribePresence((snapshot) => {
+      ctrl.latestSnapshot = snapshot;
+      renderHud(ctrl, snapshot);
+      ctrl.wanderers.syncPeers(snapshot.peers);
+    });
+
+    return ctrl;
+  }
+
+  function handlePageLoad(): void {
+    const stageEl = document.querySelector<HTMLElement>("[data-presence-stage]");
+    if (!stageEl) {
+      destroyController();
+      return;
+    }
+
+    const activeLang = getActiveLang();
+
+    if (!controller || controller.stageEl !== stageEl) {
+      destroyController();
+      controller = mountStage(stageEl, activeLang);
+    } else {
+      syncLanguage(controller, activeLang);
+      syncWanderersRoute(controller, window.location.pathname);
+    }
+
+    notifyRouteChange(window.location.pathname);
+  }
+
+  document.addEventListener("astro:page-load", handlePageLoad);
+</script>

@@ -63,7 +63,7 @@ if (normalizedPath === "/blog" || normalizedPath === "/blog/es") {
 
 const langToken = switchTarget.lang.toUpperCase();
 const langSwitchClass =
-  "group lang-switch inline-flex items-center gap-[0.3em] cursor-pointer font-mono text-[11px] tracking-[0.08em] uppercase px-1 py-0.5 rounded-sm text-[#EEEEE2]/55 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 transition-colors";
+  "group lang-switch inline-flex items-center gap-[0.3em] cursor-pointer font-pixel text-[12px] tracking-[0.06em] uppercase px-1 py-0.5 rounded-sm text-[#EEEEE2]/55 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#EEEEE2]/40 transition-colors";
 const langBracketClass =
   "text-[#EEEEE2]/28 group-hover:text-[#EEEEE2]/60 group-focus-visible:text-[#EEEEE2]/60 transition-colors";
 ---
@@ -72,7 +72,7 @@ const langBracketClass =
   hideNav ? (
     <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2">
       <div
-        class="header-status inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.04em] tabular-nums select-none"
+        class="header-status inline-flex items-center gap-2 font-pixel text-[12px] tracking-[0.04em] tabular-nums select-none"
         data-header-status
         data-mode="clock"
         aria-hidden="true"
@@ -146,10 +146,10 @@ const langBracketClass =
           ></canvas>
         </span>
 
-        <h1 class="inline-flex items-baseline gap-2 text-lg sm:text-[20px] font-normal tracking-[-0.015em] text-[#EEEEE2]">
+        <h1 class="font-pixel inline-flex items-baseline gap-2 text-xl sm:text-[22px] font-normal tracking-[0.01em] text-[#EEEEE2]">
           <span>{archiveHeader.title}</span>
           <span
-            class="font-mono text-[10.5px] text-[#EEEEE2]/26 -translate-y-1 tabular-nums"
+            class="font-pixel text-[12px] text-[#EEEEE2]/30 -translate-y-1 tabular-nums"
             aria-hidden="true"
           >
             {archiveHeader.count}
@@ -157,7 +157,7 @@ const langBracketClass =
         </h1>
       </div>
 
-      <div class="flex items-center gap-4 sm:gap-5 font-mono text-[11px] tracking-[0.04em] shrink-0">
+      <div class="flex items-center gap-4 sm:gap-5 font-pixel text-[12px] tracking-[0.04em] shrink-0">
         {
           siblingLink && (
             <a
@@ -189,7 +189,7 @@ const langBracketClass =
       </div>
     </header>
   ) : (
-    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2 font-mono text-[11px] tracking-[0.04em]">
+    <header class="flex items-center justify-between pt-6 sm:pt-10 pb-2 font-pixel text-[12px] tracking-[0.04em]">
       <a
         class="group inline-flex items-center gap-2 text-[#EEEEE2]/40 hover:text-[#EEEEE2] focus-visible:text-[#EEEEE2] transition-colors lowercase"
         href={backLink.href}

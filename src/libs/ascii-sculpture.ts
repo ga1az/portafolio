@@ -32,11 +32,15 @@ export type AsciiSculptureOptions = {
   zoom?: number;
   /** "glyph" draws monospace ASCII characters; "micro" draws pixel-aligned Bayer-dithered dot-matrix micro-glyphs for sharp icon-scale 3D stages (~44x36px). */
   renderMode?: "glyph" | "micro";
+  /** Whether pointer drag-to-orbit listeners are attached to the canvas (default true). Set false for non-blocking icons inside links. */
+  interactive?: boolean;
 };
 
 export type AsciiSculptureHandle = {
   /** Smoothly morphs the 3D sculpture and highlight wash for "blog", "works", "tyrell", or null. */
   setHighlight: (target: SculptureHighlight) => void;
+  /** Adds a bounded yaw angular-velocity impulse so hover/focus can trigger a crisp inertial 3D spin. */
+  nudgeSpin: (yawVelocity?: number) => void;
   /** Idempotently tears down rAF, observers, and all event listeners. */
   destroy: () => void;
 };
@@ -727,11 +731,13 @@ export function mountAsciiSculpture({
   cellScale = 1,
   zoom = 1,
   renderMode = "glyph",
+  interactive = true,
 }: AsciiSculptureOptions): AsciiSculptureHandle {
   const ctx = canvas.getContext("2d", { alpha: true });
   if (!ctx) {
     return {
       setHighlight: () => {},
+      nudgeSpin: () => {},
       destroy: () => {},
     };
   }
@@ -1519,29 +1525,49 @@ export function mountAsciiSculpture({
       idleSpinFactor += (1 - idleSpinFactor) * (1 - Math.exp(-dt * 2.2));
       if (1 - idleSpinFactor < 0.001) idleSpinFactor = 1;
 
-      orbitYaw +=
-        (velYaw + (isShowcaseStage ? 0 : IDLE_YAW_SPEED * idleSpinFactor)) * dt;
-      if (orbitYaw > TWO_PI || orbitYaw < -TWO_PI) {
-        orbitYaw %= TWO_PI;
-      }
-
-      if (velPitch !== 0) {
-        const nextPitch = clamp(
-          orbitPitch + velPitch * dt,
-          -MAX_ORBIT_PITCH,
-          MAX_ORBIT_PITCH
-        );
-        if (nextPitch === orbitPitch) {
-          velPitch = 0;
-        } else {
-          orbitPitch = nextPitch;
+      if (!interactive && isShowcaseStage) {
+        // Non-interactive inline showcase icons (Home inline blog/works) stay strictly
+        // front-facing so they never stall edge-on or backwards; hover impulses rock
+        // them smoothly on a damped 3D spring and settle back to the iconic 3/4 angle.
+        const SPRING_K = 34;
+        const SPRING_DAMP = 7.2;
+        velYaw += (-SPRING_K * orbitYaw - SPRING_DAMP * velYaw) * dt;
+        velPitch += (-SPRING_K * orbitPitch - SPRING_DAMP * velPitch) * dt;
+        orbitYaw = clamp(orbitYaw + velYaw * dt, -0.38, 0.38);
+        orbitPitch = clamp(orbitPitch + velPitch * dt, -0.2, 0.2);
+        if (Math.abs(orbitYaw) < 0.0005 && Math.abs(velYaw) < 0.0005) {
+          orbitYaw = 0;
+          velYaw = 0;
         }
-      }
+        if (Math.abs(orbitPitch) < 0.0005 && Math.abs(velPitch) < 0.0005) {
+          orbitPitch = 0;
+          velPitch = 0;
+        }
+      } else {
+        orbitYaw +=
+          (velYaw + (isShowcaseStage ? 0 : IDLE_YAW_SPEED * idleSpinFactor)) * dt;
+        if (orbitYaw > TWO_PI || orbitYaw < -TWO_PI) {
+          orbitYaw %= TWO_PI;
+        }
 
-      velYaw *= Math.exp(-dt * INERTIA_YAW_DAMPING);
-      velPitch *= Math.exp(-dt * INERTIA_PITCH_DAMPING);
-      if (Math.abs(velYaw) < 0.0005) velYaw = 0;
-      if (Math.abs(velPitch) < 0.0005) velPitch = 0;
+        if (velPitch !== 0) {
+          const nextPitch = clamp(
+            orbitPitch + velPitch * dt,
+            -MAX_ORBIT_PITCH,
+            MAX_ORBIT_PITCH
+          );
+          if (nextPitch === orbitPitch) {
+            velPitch = 0;
+          } else {
+            orbitPitch = nextPitch;
+          }
+        }
+
+        velYaw *= Math.exp(-dt * INERTIA_YAW_DAMPING);
+        velPitch *= Math.exp(-dt * INERTIA_PITCH_DAMPING);
+        if (Math.abs(velYaw) < 0.0005) velYaw = 0;
+        if (Math.abs(velPitch) < 0.0005) velPitch = 0;
+      }
     }
 
     // Smooth frame-rate-independent morph convergence (~380-450ms liquid transition)
@@ -1793,6 +1819,18 @@ export function mountAsciiSculpture({
     }
   }
 
+  function nudgeSpin(yawVelocity = 4.6) {
+    if (destroyed || prefersReducedMotion) return;
+    if (!Number.isFinite(yawVelocity)) return;
+    if (!interactive && isShowcaseStage) {
+      velYaw = clamp(yawVelocity, -3.2, 3.2);
+      velPitch = -1.05;
+    } else {
+      velYaw = clamp(velYaw + yawVelocity, -MAX_INERTIA_VEL, MAX_INERTIA_VEL);
+    }
+    syncLoop();
+  }
+
   function destroy() {
     if (destroyed) return;
     destroyed = true;
@@ -1804,11 +1842,13 @@ export function mountAsciiSculpture({
     intersectionObserver.disconnect();
     document.removeEventListener("visibilitychange", onVisibilityChange);
     reducedMotionQuery.removeEventListener("change", onReducedMotionChange);
-    canvas.removeEventListener("pointerdown", onCanvasPointerDown);
-    canvas.removeEventListener("pointermove", onCanvasPointerMove);
-    canvas.removeEventListener("pointerup", onCanvasPointerUp);
-    canvas.removeEventListener("pointercancel", onCanvasPointerCancel);
-    canvas.removeEventListener("lostpointercapture", onCanvasPointerCancel);
+    if (interactive) {
+      canvas.removeEventListener("pointerdown", onCanvasPointerDown);
+      canvas.removeEventListener("pointermove", onCanvasPointerMove);
+      canvas.removeEventListener("pointerup", onCanvasPointerUp);
+      canvas.removeEventListener("pointercancel", onCanvasPointerCancel);
+      canvas.removeEventListener("lostpointercapture", onCanvasPointerCancel);
+    }
     window.removeEventListener("pointermove", onPointerMove);
     document.documentElement.removeEventListener(
       "pointerleave",
@@ -1839,11 +1879,13 @@ export function mountAsciiSculpture({
 
   document.addEventListener("visibilitychange", onVisibilityChange);
   reducedMotionQuery.addEventListener("change", onReducedMotionChange);
-  canvas.addEventListener("pointerdown", onCanvasPointerDown);
-  canvas.addEventListener("pointermove", onCanvasPointerMove);
-  canvas.addEventListener("pointerup", onCanvasPointerUp);
-  canvas.addEventListener("pointercancel", onCanvasPointerCancel);
-  canvas.addEventListener("lostpointercapture", onCanvasPointerCancel);
+  if (interactive) {
+    canvas.addEventListener("pointerdown", onCanvasPointerDown);
+    canvas.addEventListener("pointermove", onCanvasPointerMove);
+    canvas.addEventListener("pointerup", onCanvasPointerUp);
+    canvas.addEventListener("pointercancel", onCanvasPointerCancel);
+    canvas.addEventListener("lostpointercapture", onCanvasPointerCancel);
+  }
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   document.documentElement.addEventListener("pointerleave", onPointerLeave, {
     passive: true,
@@ -1856,6 +1898,7 @@ export function mountAsciiSculpture({
 
   return {
     setHighlight,
+    nudgeSpin,
     destroy,
   };
 }
