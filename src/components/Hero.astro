@@ -13,9 +13,9 @@ const t = useTranslations(lang);
 
 <div class="w-full flex-1 flex flex-col lg:block lg:flex-none">
   <section
-    class="relative w-full flex-1 flex flex-col justify-center pt-3 pb-5 sm:py-6 md:py-10 lg:flex-none lg:min-h-[540px] lg:w-[min(76rem,calc(50%+50vw-2rem))] lg:grid lg:grid-cols-[minmax(0,42rem)_360px] xl:grid-cols-[minmax(0,46rem)_420px] lg:justify-between lg:items-center lg:gap-4 xl:gap-6"
+    class="relative w-full flex-1 flex flex-col justify-center pt-3 pb-5 sm:py-6 md:py-10 lg:flex-none"
   >
-    <div class="relative z-10 w-full max-w-[42rem] lg:max-w-none shrink-0">
+    <div class="relative z-10 w-full shrink-0">
       <h1
         class="text-[22px] sm:text-[26px] lg:text-[28px] leading-[1.58] tracking-[-0.012em] font-normal text-[#EEEEE2]"
       >
@@ -158,7 +158,7 @@ const t = useTranslations(lang);
     </div>
 
     <div
-      class="hero-sculpture-stage relative mx-auto mt-5 sm:mt-8 flex-1 w-[260px] min-h-[160px] max-h-[300px] sm:w-[320px] sm:min-h-[220px] sm:max-h-[380px] lg:flex-none lg:mt-0 lg:mx-0 lg:w-[360px] lg:h-[480px] lg:min-h-0 lg:max-h-none xl:w-[420px] xl:h-[560px] opacity-85 lg:opacity-90 select-none cursor-grab active:cursor-grabbing touch-none"
+      class="hero-sculpture-stage relative mx-auto mt-5 sm:mt-8 flex-1 w-[260px] min-h-[160px] max-h-[300px] sm:w-[320px] sm:min-h-[220px] sm:max-h-[380px] lg:flex-none lg:mt-6 lg:w-[280px] lg:h-[min(320px,calc(100dvh-23rem))] lg:min-h-0 lg:max-h-none opacity-85 lg:opacity-90 select-none cursor-grab active:cursor-grabbing touch-none"
       data-ascii-sculpture-stage
       aria-hidden="true"
     >
@@ -411,3 +411,29 @@ const t = useTranslations(lang);
   document.addEventListener("astro:before-swap", destroySculpture);
   window.addEventListener("pagehide", destroySculpture);
 </script>
+
+<style>
+  /*
+    On wide desktop viewports (>= 1360px), the right gutter outside BaseLayout's
+    centered max-w-5xl (60rem inner) column is >= 200px wide. Place the 3D ASCII
+    sculpture in that right margin so the editorial text spans the exact same
+    width as the top navbar while the pillar stands tall as a secondary flank.
+  */
+  @media (min-width: 1360px) {
+    .hero-sculpture-stage {
+      --hero-gutter: calc(50vw - 30rem);
+      --hero-stage-w: clamp(200px, var(--hero-gutter), 320px);
+      --hero-gutter-anchor: min(var(--hero-gutter), 460px);
+
+      position: absolute;
+      top: 50%;
+      left: calc(100% + (var(--hero-gutter-anchor) - var(--hero-stage-w)) / 2);
+      transform: translateY(-50%);
+      margin: 0;
+      width: var(--hero-stage-w);
+      height: clamp(360px, calc(100dvh - 16rem), 560px);
+      min-height: 0;
+      max-height: none;
+    }
+  }
+</style>
