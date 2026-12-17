@@ -86,6 +86,8 @@ I talk to the main orchestrator to hand out tasks, and from there it opens new t
 - New thread: works on its own task and can also spin up its own subagents.
 - Subagent: executes a focused task, reports back, and cannot spin up another subagent.
 
+There is an important catch with T3 Code: by default the agent tends to do everything by itself and will not open new threads or launch subagents unless you explicitly ask for them. To solve that, I put clear rules in the workspace `AGENTS.md` (linked to `CLAUDE.md` and `GEMINI.md` so any model reads it) telling the main thread to always act as an orchestrator, delegate tasks in parallel when work spans multiple files or repos, and avoid doing everything inline. That way it just works without having to repeat it in every prompt.
+
 Whenever I want direct control over one thread, I jump straight into that thread and talk to it myself. Once I am done, I tell the main orchestrator to check that thread again and keep moving.
 
 ## Testing in Chrome and reviewing PRs

@@ -86,6 +86,8 @@ Converso con el orquestador principal para repartir tareas, y desde ahí abre hi
 - Hilo nuevo: trabaja en su propia tarea y además puede lanzar sus propios subagentes.
 - Subagente: ejecuta una tarea puntual, devuelve el resultado y no puede lanzar otro subagente.
 
+Hay una limitante importante en T3 Code: por defecto el agente tiende a hacer todo por sí solo y no abre hilos nuevos ni lanza subagentes a menos que se lo pidas explícitamente. Para resolver eso, en el `AGENTS.md` del workspace (enlazado a `CLAUDE.md` y `GEMINI.md` para que lo lea cualquier modelo) dejo reglas claras para que el hilo principal actúe siempre como orquestador, delegue tareas en paralelo cuando toca varios archivos o repos, y no haga todo en línea. Así funciona solo sin tener que recordárselo en cada prompt.
+
 Cuando quiero control directo sobre un hilo, salto directo a ese hilo y converso con él yo mismo. Apenas termino, le digo al orquestador principal que vuelva a revisar ese hilo y siga avanzando.
 
 ## Pruebas en Chrome y revisión de PRs
