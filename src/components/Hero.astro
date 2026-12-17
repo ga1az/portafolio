@@ -4,92 +4,172 @@ import type { Lang } from "../i18n/ui";
 import { localizePath, useTranslations } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
-/** The home intro. Unified two-tone editorial bio paired with the 3D ASCII sculpture. */
+/** The home intro. Unified two-tone editorial bio + inline Bayer social links paired with the 3D ASCII sculpture. */
 export type Props = { lang: Lang };
 
 const { lang } = Astro.props;
 const t = useTranslations(lang);
 ---
 
-<section
-  class="relative w-full py-6 md:py-10 md:min-h-[480px] lg:min-h-[540px] flex flex-col md:flex-row md:items-center"
->
-  <div
-    class="relative z-10 w-full max-w-[42rem] md:max-w-[40rem] lg:max-w-[45rem] pointer-events-none"
+<div class="w-full">
+  <section
+    class="relative w-full py-6 md:py-10 lg:min-h-[540px] flex flex-col lg:w-[min(76rem,calc(50%+50vw-2rem))] lg:grid lg:grid-cols-[minmax(0,42rem)_360px] xl:grid-cols-[minmax(0,46rem)_420px] lg:justify-between lg:items-center lg:gap-4 xl:gap-6"
   >
-    <h1
-      class="text-[22px] sm:text-[26px] lg:text-[28px] leading-[1.58] font-normal tracking-[-0.012em] text-[#EEEEE2] pointer-events-none"
-    >
-      <span class="pointer-events-auto"><span>{t("home.intro.greeting")}</span><span class="text-[#EEEEE2]/58">{t("home.intro.bio")}</span><span>{t("home.intro.beforeBlog")}</span><a
-        href={localizePath(lang, "/blog")}
-        data-sculpture-target="blog"
-        class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2] hover:text-green-300 focus-visible:text-green-300 transition-colors"
+    <div class="relative z-10 w-full max-w-[42rem] lg:max-w-none">
+      <h1
+        class="text-[22px] sm:text-[26px] lg:text-[28px] leading-[1.58] tracking-[-0.012em] font-normal text-[#EEEEE2]"
       >
-        <span
-          class="inline-micro-sculpture inline-block relative top-[7px] sm:top-[8px] -my-2 w-[38px] h-[30px] sm:w-[44px] sm:h-[34px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
-          data-inline-sculpture-stage
-          data-inline-sculpture-target="blog"
-          aria-hidden="true"
-        ><canvas
-          class="size-full block"
-          data-inline-sculpture
-          aria-hidden="true"
-        ></canvas></span>
-        <span
-          class="underline decoration-green-400/70 group-hover:decoration-green-400 group-focus-visible:decoration-green-400 underline-offset-[6px] decoration-[1.5px] transition-colors"
-          >{t("home.intro.blog")}</span
+        <span>{t("home.intro.greeting")}</span><span class="text-[#EEEEE2]/58"
+          >{t("home.intro.bio")}</span
+        ><span>{t("home.intro.building")}</span><span class="whitespace-nowrap"
+          ><a
+            href={BUILDING.href[lang]}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-sculpture-target="tyrell"
+            class="inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-[#EEEEE2]/75 focus-visible:text-[#EEEEE2]/75 transition-colors"
+          ><Tile
+              icon={BUILDING.icon}
+              label={BUILDING.name}
+              size="xs"
+              class="inline-flex relative top-[3px] sm:top-[3.5px] size-[21px] sm:size-6 rounded-[5.5px] sm:rounded-[6px] shrink-0"
+            /><span
+              class="underline decoration-[#EEEEE2]/50 hover:decoration-[#EEEEE2] underline-offset-[6px] decoration-[1.5px] transition-colors"
+              >{BUILDING.name}</span
+            ></a
+          ><span class="text-[#EEEEE2]/58">{t("home.intro.buildingPeriod")}</span></span
+        ><span class="text-[#EEEEE2]/58">{t("home.intro.beforePortfolio")}</span><a
+          href={localizePath(lang, "/works")}
+          data-sculpture-target="works"
+          class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2] hover:text-blue-300 focus-visible:text-blue-300 transition-colors"
+        ><span
+            class="inline-micro-sculpture inline-block relative top-[7px] sm:top-[8px] -my-2 w-[38px] h-[30px] sm:w-[44px] sm:h-[34px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+            data-inline-sculpture-stage
+            data-inline-sculpture-target="works"
+            aria-hidden="true"
+          ><canvas
+              class="size-full block"
+              data-inline-sculpture
+              aria-hidden="true"
+            ></canvas></span
+          ><span
+            class="underline decoration-blue-400/70 group-hover:decoration-blue-400 group-focus-visible:decoration-blue-400 underline-offset-[6px] decoration-[1.5px] transition-colors"
+            >{t("home.intro.portfolio")}</span
+          ></a
+        ><span class="text-[#EEEEE2]/58">{t("home.intro.beforeBlog")}</span><span
+          class="whitespace-nowrap"
+          ><a
+            href={localizePath(lang, "/blog")}
+            data-sculpture-target="blog"
+            class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2] hover:text-green-300 focus-visible:text-green-300 transition-colors"
+          ><span
+              class="inline-micro-sculpture inline-block relative top-[7px] sm:top-[8px] -my-2 w-[38px] h-[30px] sm:w-[44px] sm:h-[34px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+              data-inline-sculpture-stage
+              data-inline-sculpture-target="blog"
+              aria-hidden="true"
+            ><canvas
+                class="size-full block"
+                data-inline-sculpture
+                aria-hidden="true"
+              ></canvas></span
+            ><span
+              class="underline decoration-green-400/70 group-hover:decoration-green-400 group-focus-visible:decoration-green-400 underline-offset-[6px] decoration-[1.5px] transition-colors"
+              >{t("home.intro.blog")}</span
+            ></a
+          ><span class="text-[#EEEEE2]/58">{t("home.intro.end")}</span></span
         >
-      </a><span class="text-[#EEEEE2]/58">{t("home.intro.between")}</span><a
-        href={localizePath(lang, "/works")}
-        data-sculpture-target="works"
-        class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2] hover:text-blue-300 focus-visible:text-blue-300 transition-colors"
-      >
-        <span
-          class="inline-micro-sculpture inline-block relative top-[7px] sm:top-[8px] -my-2 w-[38px] h-[30px] sm:w-[44px] sm:h-[34px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
-          data-inline-sculpture-stage
-          data-inline-sculpture-target="works"
-          aria-hidden="true"
-        ><canvas
-          class="size-full block"
-          data-inline-sculpture
-          aria-hidden="true"
-        ></canvas></span>
-        <span
-          class="underline decoration-blue-400/70 group-hover:decoration-blue-400 group-focus-visible:decoration-blue-400 underline-offset-[6px] decoration-[1.5px] transition-colors"
-          >{t("home.intro.portfolio")}</span
-        >
-      </a><span class="text-[#EEEEE2]/58">{t("home.intro.afterPortfolio")}</span><span>{t("home.intro.building")}</span><span class="whitespace-nowrap"><a
-        href={BUILDING.href[lang]}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-sculpture-target="tyrell"
-        class="inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-[#EEEEE2]/75 focus-visible:text-[#EEEEE2]/75 transition-colors"
-      >
-        <Tile
-          icon={BUILDING.icon}
-          label={BUILDING.name}
-          size="xs"
-          class="inline-flex relative top-[3px] sm:top-[3.5px] size-[21px] sm:size-6 rounded-[5.5px] sm:rounded-[6px] shrink-0"
-        /><span
-          class="underline decoration-[#EEEEE2]/50 hover:decoration-[#EEEEE2] underline-offset-[6px] decoration-[1.5px] transition-colors"
-          >{BUILDING.name}</span
-        >
-      </a><span class="text-[#EEEEE2]/58">{t("home.intro.end")}</span></span></span>
-    </h1>
-  </div>
+      </h1>
 
-  <div
-    class="hero-sculpture-stage relative z-0 mx-auto mt-6 h-[300px] w-[260px] sm:h-[340px] sm:w-[300px] opacity-85 md:mt-0 md:mx-0 md:absolute md:top-1/2 md:-translate-y-1/2 md:-right-14 lg:-right-24 xl:-right-32 md:w-[400px] md:h-[520px] lg:w-[460px] lg:h-[600px] md:opacity-90 select-none cursor-grab active:cursor-grabbing touch-none"
-    data-ascii-sculpture-stage
-    aria-hidden="true"
-  >
-    <canvas
-      class="size-full block cursor-grab active:cursor-grabbing touch-none"
-      data-ascii-sculpture
+      <p
+        class="mt-5 sm:mt-6 text-[18px] sm:text-[21px] lg:text-[23px] leading-[1.6] tracking-[-0.01em] font-normal text-[#EEEEE2]/58"
+      >
+        <span>{t("home.social.prefix")}</span><span class="whitespace-nowrap"
+          ><a
+            href="https://x.com/Ga1az"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-social-link="x"
+            data-sculpture-target="x"
+            class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2]/88 hover:text-white focus-visible:text-white transition-colors"
+          ><span
+              class="inline-social-badge inline-block relative top-[5.5px] sm:top-[5px] -my-1.5 w-[26px] h-[24px] sm:w-[30px] sm:h-[26px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+              data-social-badge-stage
+              data-social-icon="x"
+              aria-hidden="true"
+            ><canvas
+                class="size-full block"
+                data-social-badge-canvas
+                aria-hidden="true"
+              ></canvas></span
+            ><span
+              class="underline decoration-[#EEEEE2]/32 group-hover:decoration-[#EEEEE2]/55 group-focus-visible:decoration-[#EEEEE2]/55 underline-offset-[5px] decoration-[1.5px] transition-colors"
+              >X</span
+            ></a
+          ><span>{t("home.social.xPunct")}</span></span
+        ><span>{t("home.social.afterX")}</span><span class="whitespace-nowrap"
+          ><a
+            href="https://github.com/ga1az"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-social-link="github"
+            data-sculpture-target="github"
+            class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2]/88 hover:text-violet-300 focus-visible:text-violet-300 transition-colors"
+          ><span
+              class="inline-social-badge inline-block relative top-[5.5px] sm:top-[5px] -my-1.5 w-[26px] h-[24px] sm:w-[30px] sm:h-[26px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+              data-social-badge-stage
+              data-social-icon="github"
+              aria-hidden="true"
+            ><canvas
+                class="size-full block"
+                data-social-badge-canvas
+                aria-hidden="true"
+              ></canvas></span
+            ><span
+              class="underline decoration-[#EEEEE2]/32 group-hover:decoration-violet-400/60 group-focus-visible:decoration-violet-400/60 underline-offset-[5px] decoration-[1.5px] transition-colors"
+              >GitHub</span
+            ></a
+          ><span>{t("home.social.githubPunct")}</span></span
+        ><span>{t("home.social.beforeLinkedin")}</span><span
+          class="whitespace-nowrap"
+          ><a
+            href="https://www.linkedin.com/in/sergio-galaz/"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-social-link="linkedin"
+            data-sculpture-target="linkedin"
+            class="group inline-flex items-baseline gap-1 sm:gap-1.5 text-[#EEEEE2]/88 hover:text-sky-300 focus-visible:text-sky-300 transition-colors"
+          ><span
+              class="inline-social-badge inline-block relative top-[5.5px] sm:top-[5px] -my-1.5 w-[26px] h-[24px] sm:w-[30px] sm:h-[26px] shrink-0 pointer-events-none select-none transition-transform duration-200 ease-out group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none"
+              data-social-badge-stage
+              data-social-icon="linkedin"
+              aria-hidden="true"
+            ><canvas
+                class="size-full block"
+                data-social-badge-canvas
+                aria-hidden="true"
+              ></canvas></span
+            ><span
+              class="underline decoration-[#EEEEE2]/32 group-hover:decoration-sky-400/60 group-focus-visible:decoration-sky-400/60 underline-offset-[5px] decoration-[1.5px] transition-colors"
+              >LinkedIn</span
+            ></a
+          ><span>{t("home.social.end")}</span></span
+        >
+      </p>
+    </div>
+
+    <div
+      class="hero-sculpture-stage relative mx-auto mt-8 sm:mt-10 w-[260px] h-[300px] sm:w-[320px] sm:h-[380px] lg:mt-0 lg:mx-0 lg:w-[360px] lg:h-[480px] xl:w-[420px] xl:h-[560px] opacity-85 lg:opacity-90 select-none cursor-grab active:cursor-grabbing touch-none"
+      data-ascii-sculpture-stage
       aria-hidden="true"
-    ></canvas>
-  </div>
-</section>
+    >
+      <canvas
+        class="size-full block cursor-grab active:cursor-grabbing touch-none"
+        data-ascii-sculpture
+        aria-hidden="true"
+      ></canvas>
+    </div>
+  </section>
+</div>
 
 <script>
   import {
@@ -97,19 +177,34 @@ const t = useTranslations(lang);
     type AsciiSculptureHandle,
     type SculptureHighlight,
   } from "../libs/ascii-sculpture";
+  import {
+    mountBayerSocialIcon,
+    type BayerSocialIconHandle,
+    type SocialIconKind,
+  } from "../libs/bayer-social-icons";
 
   /*
     Mounts the 3D isometric ASCII shader sculpture, mounts inline 3D micro
-    dot-matrix icons for blog/portfolio, and connects hover/focus on links to
-    highlight morphing and playful 3D spin impulses.
+    dot-matrix icons for blog/portfolio, mounts 2D Bayer-dithered social badges
+    (X, GitHub, LinkedIn), and connects hover/focus on links to highlight
+    morphing, 3D spin impulses, and brand-tinted hover ripples.
   */
   let sculpture: AsciiSculptureHandle | null = null;
   let inlineSculptures: AsciiSculptureHandle[] = [];
+  let socialBadges: BayerSocialIconHandle[] = [];
   let cleanupSculptureListeners: (() => void) | null = null;
+
+  function isSocialIconKind(value: string | undefined): value is SocialIconKind {
+    return value === "x" || value === "github" || value === "linkedin";
+  }
 
   function destroySculpture() {
     cleanupSculptureListeners?.();
     cleanupSculptureListeners = null;
+    for (const socialHandle of socialBadges) {
+      socialHandle.destroy();
+    }
+    socialBadges = [];
     for (const inlineHandle of inlineSculptures) {
       inlineHandle.destroy();
     }
@@ -127,9 +222,6 @@ const t = useTranslations(lang);
     const handle = mountAsciiSculpture({
       canvas,
       container: stage,
-      onOrbit: (detail) => {
-        window.dispatchEvent(new CustomEvent("pillar:orbit", { detail }));
-      },
     });
     sculpture = handle;
 
@@ -162,6 +254,58 @@ const t = useTranslations(lang);
       inlineByTarget.set(inlineTarget, inlineHandle);
     }
 
+    const cleanups: Array<() => void> = [];
+
+    // Mount 2D Bayer-dithered micro-icons for Paragraph 2 social links
+    const socialLinks = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-social-link]")
+    );
+    for (const link of socialLinks) {
+      const socialStage = link.querySelector<HTMLElement>(
+        "[data-social-badge-stage]"
+      );
+      const socialCanvas = socialStage?.querySelector<HTMLCanvasElement>(
+        "[data-social-badge-canvas]"
+      );
+      const iconKind =
+        socialStage?.dataset.socialIcon ?? link.dataset.socialLink;
+      if (!socialStage || !socialCanvas || !isSocialIconKind(iconKind)) {
+        continue;
+      }
+
+      const badgeHandle = mountBayerSocialIcon({
+        canvas: socialCanvas,
+        container: socialStage,
+        icon: iconKind,
+      });
+      socialBadges.push(badgeHandle);
+
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType === "mouse") {
+          badgeHandle.setActive(true);
+        }
+      };
+      const onLeave = () => badgeHandle.setActive(false);
+      const onFocusIn = () => badgeHandle.setActive(true);
+      const onFocusOut = (event: FocusEvent) => {
+        if (!link.contains(event.relatedTarget as Node | null)) {
+          badgeHandle.setActive(false);
+        }
+      };
+
+      link.addEventListener("pointerenter", onEnter);
+      link.addEventListener("pointerleave", onLeave);
+      link.addEventListener("focusin", onFocusIn);
+      link.addEventListener("focusout", onFocusOut);
+
+      cleanups.push(() => {
+        link.removeEventListener("pointerenter", onEnter);
+        link.removeEventListener("pointerleave", onLeave);
+        link.removeEventListener("focusin", onFocusIn);
+        link.removeEventListener("focusout", onFocusOut);
+      });
+    }
+
     const HIGHLIGHT_ENTER_DELAY_MS = 85;
     const HIGHLIGHT_LEAVE_DELAY_MS = 110;
 
@@ -180,7 +324,9 @@ const t = useTranslations(lang);
       }
     };
 
-    const scheduleHighlight = (target: Exclude<SculptureHighlight, null>) => {
+    type ActiveSculptureTarget = Exclude<SculptureHighlight, null | "pillar">;
+
+    const scheduleHighlight = (target: ActiveSculptureTarget) => {
       clearHighlightTimers();
       if (activeHighlight === target) return;
       enterTimer = window.setTimeout(() => {
@@ -202,13 +348,17 @@ const t = useTranslations(lang);
 
     const isSculptureTarget = (
       value: string | undefined
-    ): value is Exclude<SculptureHighlight, null> =>
-      value === "blog" || value === "works" || value === "tyrell";
+    ): value is ActiveSculptureTarget =>
+      value === "blog" ||
+      value === "works" ||
+      value === "tyrell" ||
+      value === "x" ||
+      value === "github" ||
+      value === "linkedin";
 
     const triggers = Array.from(
       document.querySelectorAll<HTMLElement>("[data-sculpture-target]")
     );
-    const cleanups: Array<() => void> = [];
 
     for (const trigger of triggers) {
       const target = trigger.dataset.sculptureTarget;
@@ -259,4 +409,5 @@ const t = useTranslations(lang);
   // ClientRouter swaps the document without a reload: mount per page and tear down cleanly.
   document.addEventListener("astro:page-load", initSculpture);
   document.addEventListener("astro:before-swap", destroySculpture);
+  window.addEventListener("pagehide", destroySculpture);
 </script>

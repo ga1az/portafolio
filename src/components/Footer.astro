@@ -9,9 +9,13 @@ import { useTranslations } from "../i18n/utils";
  * above. Show/hide and the no-script fallback live in global.css (.dock); the
  * script at the bottom animates it when it can.
  */
-export type Props = { lang: Lang };
+export type Props = {
+  lang: Lang;
+  /** Hide the social dock on the Home page (where socials live inline in Hero). */
+  hideSocialDock?: boolean;
+};
 
-const { lang } = Astro.props;
+const { lang, hideSocialDock = false } = Astro.props;
 const t = useTranslations(lang);
 
 const LINKS = [
@@ -37,25 +41,27 @@ const LINKS = [
 ---
 
 <footer class="flex justify-center pt-8 pb-16 sm:pt-10 sm:pb-20">
-  <nav class="dock relative z-30" aria-label={t("footer.social")} data-dock>
-    {
-      LINKS.map((link) => (
-        <a
-          href={link.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={link.ariaLabel}
-          class="dock-item"
-          data-dock-item
-        >
-          <i class:list={["dock-glyph", link.icon]} aria-hidden="true" data-glyph />
-          <span class="dock-label" aria-hidden="true" data-dock-label={link.handle}>
-            {link.handle}
-          </span>
-        </a>
-      ))
-    }
-  </nav>
+  {
+    !hideSocialDock && (
+      <nav class="dock relative z-30" aria-label={t("footer.social")} data-dock>
+        {LINKS.map((link) => (
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={link.ariaLabel}
+            class="dock-item"
+            data-dock-item
+          >
+            <i class:list={["dock-glyph", link.icon]} aria-hidden="true" data-glyph />
+            <span class="dock-label" aria-hidden="true" data-dock-label={link.handle}>
+              {link.handle}
+            </span>
+          </a>
+        ))}
+      </nav>
+    )
+  }
 </footer>
 
 <script>
@@ -158,10 +164,12 @@ const LINKS = [
   function init() {
     teardown();
     if (REDUCED.matches || !CAN_HOVER.matches) return;
+    const docks = document.querySelectorAll<HTMLElement>("[data-dock]");
+    if (docks.length === 0) return;
     document.documentElement.dataset.dockAnim = "on";
 
     const cleanups: Array<() => void> = [];
-    document.querySelectorAll<HTMLElement>("[data-dock]").forEach((dock) => {
+    docks.forEach((dock) => {
       cleanups.push(bind(dock));
     });
 

@@ -1,25 +1,23 @@
 ---
 import { ui, type Lang } from "../i18n/ui";
-import { LOCALE, useTranslations } from "../i18n/utils";
+import { LOCALE } from "../i18n/utils";
 
 /**
- * Persistent bottom presence promenade + minimal pixel-ASCII metrics HUD.
+ * Persistent bottom presence promenade + state coordinator for `PresenceHud.astro`.
  *
  * Uses `transition:persist="presence-stage"` so the wandering ASCII figures
  * keep strolling seamlessly across Home navigations (`/` and `/es/`) without
  * resetting their canvas context, while hiding and pausing on non-home routes.
- * The minimal bottom-right counter stays active across all pages and fades in
- * once the first valid MetricsSnapshot arrives.
+ * Re-binds and synchronously hydrates the header's `<PresenceHud />` across
+ * Astro View Transitions (`astro:after-swap` + `astro:page-load`) without blink.
  */
-export type Props = { lang: Lang };
+export type Props = { lang?: Lang };
 
 function isHomeRoute(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, "") || "/";
   return clean === "/" || clean === "/es";
 }
 
-const { lang } = Astro.props;
-const t = useTranslations(lang);
 const showWanderersInitial = isHomeRoute(Astro.url.pathname);
 
 const i18nTable = {
@@ -57,99 +55,7 @@ const i18nTable = {
   >
     <canvas class="size-full block" data-wanderers-canvas aria-hidden="true"></canvas>
   </div>
-
-  <div
-    class="presence-hud-root fixed right-4 bottom-4 sm:right-6 sm:bottom-5 z-30 pointer-events-auto invisible opacity-0 transition-opacity duration-300 motion-reduce:transition-none"
-    data-presence-hud-wrapper
-  >
-    <div
-      class="presence-hud font-pixel relative inline-flex items-center gap-2.5 px-1 py-0.5 text-[12px] sm:text-[13px] leading-none tracking-[0.04em] tabular-nums text-[#EEEEE2] select-none opacity-40 hover:opacity-95 focus-within:opacity-95 transition-opacity duration-300 ease-out motion-reduce:transition-none"
-      role="group"
-      aria-label={t("metrics.label")}
-      data-presence-hud
-    >
-      <span class="inline-flex items-center gap-1.5" data-presence-online-group>
-        <svg
-          class="presence-icon-online w-3 h-3 shrink-0"
-          viewBox="0 0 12 12"
-          shape-rendering="crispEdges"
-          aria-hidden="true"
-        >
-          <rect x="4" y="4" width="4" height="4" fill="rgba(74,222,128,0.16)" />
-          <rect x="4" y="3" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
-          <rect x="4" y="8" width="4" height="1" fill="#4ade80" fill-opacity="0.72" />
-          <rect x="3" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
-          <rect x="8" y="4" width="1" height="4" fill="#4ade80" fill-opacity="0.72" />
-          <rect x="5" y="5" width="2" height="2" fill="#4ade80" />
-          <g class="presence-beacon-rays motion-reduce:animate-none" fill="#4ade80">
-            <rect x="5" y="1" width="2" height="1" />
-            <rect x="5" y="10" width="2" height="1" />
-            <rect x="1" y="5" width="1" height="2" />
-            <rect x="10" y="5" width="1" height="2" />
-          </g>
-        </svg>
-        <span data-presence-online></span>
-      </span>
-
-      <span class="text-[#EEEEE2]/35" aria-hidden="true">&middot;</span>
-
-      <span class="inline-flex items-center gap-1.5" data-presence-unique-group>
-        <svg
-          class="presence-icon-visitors w-3 h-3 shrink-0"
-          viewBox="0 0 12 12"
-          shape-rendering="crispEdges"
-          aria-hidden="true"
-        >
-          <rect x="4" y="2" width="4" height="3" fill="rgba(238,238,226,0.14)" />
-          <rect x="4" y="6" width="4" height="1" fill="rgba(238,238,226,0.14)" />
-          <rect x="3" y="7" width="6" height="3" fill="rgba(238,238,226,0.14)" />
-          <rect x="4" y="1" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="3" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="8" y="2" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="5" y="3" width="2" height="1" fill="#EEEEE2" fill-opacity="0.92" />
-          <rect x="4" y="5" width="4" height="1" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="2" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="8" y="6" width="2" height="1" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="2" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="9" y="7" width="1" height="3" fill="#EEEEE2" fill-opacity="0.72" />
-          <rect x="2" y="10" width="8" height="1" fill="#EEEEE2" fill-opacity="0.55" />
-        </svg>
-        <span data-presence-unique></span>
-      </span>
-    </div>
-  </div>
 </div>
-
-<style>
-  @keyframes presence-beacon-pulse {
-    0%,
-    100% {
-      opacity: 0.22;
-    }
-    50% {
-      opacity: 0.85;
-    }
-  }
-
-  .presence-icon-online {
-    filter: drop-shadow(0 0 3px rgba(74, 222, 128, 0.35));
-  }
-
-  .presence-icon-visitors {
-    filter: drop-shadow(0 0 3px rgba(238, 238, 226, 0.18));
-  }
-
-  .presence-beacon-rays {
-    animation: presence-beacon-pulse 2.4s ease-in-out infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .presence-beacon-rays {
-      animation: none;
-      opacity: 0.45;
-    }
-  }
-</style>
 
 <script>
   import type { Lang } from "../i18n/ui";
@@ -174,6 +80,8 @@ const i18nTable = {
   };
 
   type MetricsI18nTable = Record<Lang, MetricsCopy>;
+
+  const PROMENADE_SAFE_RIGHT_PX = 24;
 
   const FALLBACK_I18N: MetricsI18nTable = {
     en: {
@@ -233,13 +141,20 @@ const i18nTable = {
     }
   }
 
-  type StageController = {
-    stageEl: HTMLElement;
-    container: HTMLElement;
+  type HudElements = {
     hudWrapper: HTMLElement;
     hudEl: HTMLElement;
     onlineEl: HTMLElement;
     uniqueEl: HTMLElement;
+  };
+
+  type StageController = {
+    stageEl: HTMLElement;
+    container: HTMLElement;
+    hudWrapper: HTMLElement | null;
+    hudEl: HTMLElement | null;
+    onlineEl: HTMLElement | null;
+    uniqueEl: HTMLElement | null;
     i18n: MetricsI18nTable;
     formatters: Record<Lang, Intl.NumberFormat>;
     wanderers: AsciiWanderersHandle;
@@ -250,7 +165,32 @@ const i18nTable = {
 
   let controller: StageController | null = null;
 
-  function renderHud(ctrl: StageController, snapshot: MetricsSnapshot): void {
+  function queryHudElements(): HudElements | null {
+    const hudWrapper = document.querySelector<HTMLElement>(
+      "[data-presence-hud-wrapper]",
+    );
+    const hudEl = document.querySelector<HTMLElement>("[data-presence-hud]");
+    const onlineEl = document.querySelector<HTMLElement>(
+      "[data-presence-online]",
+    );
+    const uniqueEl = document.querySelector<HTMLElement>(
+      "[data-presence-unique]",
+    );
+
+    if (!hudWrapper || !hudEl || !onlineEl || !uniqueEl) {
+      return null;
+    }
+    return { hudWrapper, hudEl, onlineEl, uniqueEl };
+  }
+
+  function renderHud(
+    ctrl: StageController,
+    snapshot: MetricsSnapshot,
+    options?: { immediate?: boolean },
+  ): void {
+    const { hudWrapper, hudEl, onlineEl, uniqueEl } = ctrl;
+    if (!hudWrapper || !hudEl || !onlineEl || !uniqueEl) return;
+
     const copy = ctrl.i18n[ctrl.lang];
     const formatter = ctrl.formatters[ctrl.lang];
 
@@ -267,35 +207,51 @@ const i18nTable = {
     );
     const ariaLabel = `${copy.label}: ${onlineLabel}, ${uniqueLabel}`;
 
-    setTextIfChanged(ctrl.onlineEl, onlineFormatted);
-    setTextIfChanged(ctrl.uniqueEl, uniqueFormatted);
+    setTextIfChanged(onlineEl, onlineFormatted);
+    setTextIfChanged(uniqueEl, uniqueFormatted);
 
-    if (ctrl.hudEl.getAttribute("aria-label") !== ariaLabel) {
-      ctrl.hudEl.setAttribute("aria-label", ariaLabel);
+    if (hudEl.getAttribute("aria-label") !== ariaLabel) {
+      hudEl.setAttribute("aria-label", ariaLabel);
     }
 
-    if (ctrl.hudWrapper.classList.contains("invisible")) {
-      ctrl.hudWrapper.classList.remove("invisible");
-      ctrl.hudWrapper.classList.add("visible");
-      requestAnimationFrame(() => {
-        ctrl.hudWrapper.classList.remove("opacity-0");
-        ctrl.hudWrapper.classList.add("opacity-100");
-      });
+    if (hudWrapper.classList.contains("invisible")) {
+      if (options?.immediate) {
+        hudWrapper.classList.remove("invisible", "opacity-0");
+        hudWrapper.classList.add("visible", "opacity-100");
+      } else {
+        hudWrapper.classList.remove("invisible");
+        hudWrapper.classList.add("visible");
+        requestAnimationFrame(() => {
+          hudWrapper.classList.remove("opacity-0");
+          hudWrapper.classList.add("opacity-100");
+        });
+      }
+    }
+  }
+
+  function rebindHud(ctrl: StageController): void {
+    const hud = queryHudElements();
+    ctrl.hudWrapper = hud?.hudWrapper ?? null;
+    ctrl.hudEl = hud?.hudEl ?? null;
+    ctrl.onlineEl = hud?.onlineEl ?? null;
+    ctrl.uniqueEl = hud?.uniqueEl ?? null;
+
+    if (!ctrl.hudEl) return;
+
+    if (ctrl.latestSnapshot) {
+      renderHud(ctrl, ctrl.latestSnapshot, { immediate: true });
+    } else {
+      const copy = ctrl.i18n[ctrl.lang];
+      if (ctrl.hudEl.getAttribute("aria-label") !== copy.label) {
+        ctrl.hudEl.setAttribute("aria-label", copy.label);
+      }
     }
   }
 
   function syncLanguage(ctrl: StageController, nextLang: Lang): void {
     if (ctrl.lang === nextLang) return;
     ctrl.lang = nextLang;
-
-    const copy = ctrl.i18n[nextLang];
-    ctrl.wanderers.setSelfLabel(copy.selfTag);
-
-    if (ctrl.latestSnapshot) {
-      renderHud(ctrl, ctrl.latestSnapshot);
-    } else if (ctrl.hudEl.getAttribute("aria-label") !== copy.label) {
-      ctrl.hudEl.setAttribute("aria-label", copy.label);
-    }
+    ctrl.wanderers.setSelfLabel(ctrl.i18n[nextLang].selfTag);
   }
 
   function syncWanderersRoute(ctrl: StageController, pathname: string): void {
@@ -319,12 +275,8 @@ const i18nTable = {
   function mountStage(stageEl: HTMLElement, lang: Lang): StageController | null {
     const container = stageEl.querySelector<HTMLElement>("[data-wanderers-stage]");
     const canvas = stageEl.querySelector<HTMLCanvasElement>("[data-wanderers-canvas]");
-    const hudWrapper = stageEl.querySelector<HTMLElement>("[data-presence-hud-wrapper]");
-    const hudEl = stageEl.querySelector<HTMLElement>("[data-presence-hud]");
-    const onlineEl = stageEl.querySelector<HTMLElement>("[data-presence-online]");
-    const uniqueEl = stageEl.querySelector<HTMLElement>("[data-presence-unique]");
 
-    if (!container || !canvas || !hudWrapper || !hudEl || !onlineEl || !uniqueEl) {
+    if (!container || !canvas) {
       return null;
     }
 
@@ -342,21 +294,18 @@ const i18nTable = {
       container,
       selfLabel: i18n[lang].selfTag,
       initialEnabled: showWanderers,
-      getSafeRightInset: () => {
-        const rect = hudEl.getBoundingClientRect();
-        if (rect.width <= 0) return 160;
-        const rightGap = Math.max(0, window.innerWidth - rect.right);
-        return Math.ceil(rect.width + Math.max(28, rightGap + 24));
-      },
+      getSafeRightInset: () => PROMENADE_SAFE_RIGHT_PX,
     });
+
+    const hud = queryHudElements();
 
     const ctrl: StageController = {
       stageEl,
       container,
-      hudWrapper,
-      hudEl,
-      onlineEl,
-      uniqueEl,
+      hudWrapper: hud?.hudWrapper ?? null,
+      hudEl: hud?.hudEl ?? null,
+      onlineEl: hud?.onlineEl ?? null,
+      uniqueEl: hud?.uniqueEl ?? null,
       i18n,
       formatters,
       wanderers,
@@ -376,6 +325,18 @@ const i18nTable = {
     return ctrl;
   }
 
+  /**
+   * Runs synchronously inside `document.startViewTransition`'s DOM update callback
+   * right after Astro swaps `<Header />`, BEFORE the browser captures the
+   * `::view-transition-new(root)` snapshot — preventing any 1-transition fade blink!
+   */
+  function handleAfterSwap(): void {
+    if (!controller || !document.contains(controller.stageEl)) return;
+    syncLanguage(controller, getActiveLang());
+    rebindHud(controller);
+    syncWanderersRoute(controller, window.location.pathname);
+  }
+
   function handlePageLoad(): void {
     const stageEl = document.querySelector<HTMLElement>("[data-presence-stage]");
     if (!stageEl) {
@@ -390,11 +351,13 @@ const i18nTable = {
       controller = mountStage(stageEl, activeLang);
     } else {
       syncLanguage(controller, activeLang);
+      rebindHud(controller);
       syncWanderersRoute(controller, window.location.pathname);
     }
 
     notifyRouteChange(window.location.pathname);
   }
 
+  document.addEventListener("astro:after-swap", handleAfterSwap);
   document.addEventListener("astro:page-load", handlePageLoad);
 </script>
