@@ -17,7 +17,7 @@ export const NAV: readonly { key: UIKey; href: string }[] = [
  * here rather than in the work collection; the tile key points at tiles.ts.
  */
 export const BUILDING = {
-  name: "Striker",
-  icon: "striker",
-  href: { en: "https://tyrell.so/en/tyrell/striker", es: "https://tyrell.so/es/tyrell/striker" },
+  name: "Tyrell",
+  icon: "tyrell",
+  href: { en: "https://tyrell.so/en", es: "https://tyrell.so/es" },
 } as const;

@@ -4,7 +4,7 @@ import ArticleMedia from "./ArticleMedia.astro";
 import ScrollRail from "./ScrollRail.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import type { Lang } from "../i18n/ui";
-import { formatDate, useTranslations } from "../i18n/utils";
+import { formatShortDate, readingTimeMinutes, useTranslations } from "../i18n/utils";
 import { buildArticleRailItems } from "../libs/article-rail";
 
 export type Props = {
@@ -17,6 +17,7 @@ const { Content, headings } = await render(entry);
 const ISODate = entry.data.date.toISOString();
 const lang = entry.data.language;
 const t = useTranslations(lang);
+const readMinutes = readingTimeMinutes(entry.body);
 const railItems = buildArticleRailItems(
   entry.data.title,
   entry.data.description,
@@ -32,31 +33,39 @@ const railItems = buildArticleRailItems(
   lang={lang}
   alternate={alternate}
 >
-  <h1 id="article-top" class="text-4xl mt-20 scroll-mt-24">
+  <h1
+    id="article-top"
+    class="text-3xl sm:text-4xl font-medium tracking-[-0.015em] text-[#EEEEE2] mt-10 sm:mt-16 mb-3 scroll-mt-24 leading-[1.22]"
+  >
     {entry.data.title}
   </h1>
-  <div class="text-[#EEEEE2]/60 mb-10 text-sm mt-2 flex flex-col space-y-1">
-    <div class="flex items-center space-x-2">
-      <i class="ri-calendar-line"></i>
-      <time datetime={ISODate}>{formatDate(entry.data.date, lang)}</time>
-    </div>
-    <div class="flex items-center space-x-2">
-      <i class="ri-price-tag-3-line"></i>
-      <span>
-        {entry.data.tags.join(" - ")}
-      </span>
-    </div>
+  <div
+    class="font-mono text-xs text-[#EEEEE2]/38 mb-10 sm:mb-12 flex flex-wrap items-center gap-x-2.5 gap-y-1 tabular-nums"
+  >
+    <time datetime={ISODate}>{formatShortDate(entry.data.date, lang)}</time>
+    <span aria-hidden="true">·</span>
+    <span>{readMinutes} min</span>
+    {
+      entry.data.tags.length > 0 && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>{entry.data.tags.map((tag) => tag.toLowerCase()).join(", ")}</span>
+        </>
+      )
+    }
     {
       entry.data.href && (
-        <a
-          class="flex items-center space-x-2 w-fit hover:text-[#EEEEE2] transition-all"
-          href={entry.data.href}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <i class="ri-external-link-line" />
-          <span>{t("work.live")}</span>
-        </a>
+        <>
+          <span aria-hidden="true">·</span>
+          <a
+            href={entry.data.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-[#EEEEE2]/65 hover:text-[#EEEEE2] underline decoration-[#EEEEE2]/28 underline-offset-4 transition-colors"
+          >
+            {t("work.live").toLowerCase()} ↗
+          </a>
+        </>
       )
     }
   </div>

@@ -29,6 +29,7 @@ import vontrack from "../assets/tiles/vontrack.webp";
 export type Tile =
   | { kind: "path"; bg: string; fg: string; path: string; title: string }
   | { kind: "braces" | "oracle"; bg: string; fg: string; title: string }
+  | { kind: "tyrell"; bg: string; title: string; outline?: boolean }
   /** `outline`: a dark favicon would vanish against the page without a hairline. */
   | { kind: "image"; bg: string; src: ImageMetadata; title: string; outline?: boolean };
 
@@ -44,6 +45,7 @@ export const TILES: Record<string, Tile> = {
 
   snippet: { kind: "braces", bg: "#6D5DFC", fg: "#FFFFFF", title: "Snippet Manager" },
   oracle: { kind: "oracle", bg: "#C74634", fg: "#FFFFFF", title: "Oracle Cloud" },
+  tyrell: { kind: "tyrell", bg: "transparent", title: "Tyrell" },
 
   portfolio: { kind: "image", bg: "#2FB2C8", src: favicon, title: "ga1az.com" },
   superset: { kind: "image", bg: "#1C1C1C", src: superset, title: "Superset", outline: true },

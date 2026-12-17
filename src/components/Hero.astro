@@ -1,13 +1,13 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
-import strikerOg from "../assets/striker-og.png";
+import tyrellOg from "../content/work/striker/tyrell-platform.png";
 import { BUILDING } from "../constants";
 import type { Lang, UIKey } from "../i18n/ui";
 import { localizePath, useTranslations, workSlug } from "../i18n/utils";
 import Tile from "./Tile.astro";
 
-/** The home intro. One markup, two languages. */
+/** The home intro. Unified two-tone editorial bio paired with the 3D ASCII sculpture. */
 export type Props = { lang: Lang };
 
 const { lang } = Astro.props;
@@ -27,15 +27,12 @@ const posts = (
 const latest = posts.slice(0, 3);
 
 /*
-  Three links carry a hover card, all opening above the word: "blog" /
-  "portfolio" in the second paragraph and the Striker chip in the closing
-  line. A card is a sibling of its link, not a child, so the links inside it
-  stay valid HTML. Show/hide lives in global.css (.hover-trigger /
-  .hover-card) and the script at the bottom animates it when it can.
-
-  No positioning script: "blog" and "Striker" land early in their lines in
-  both languages and "portfolio" late, so the first two cards grow to the
-  right and the third to the left, and all stay inside the column.
+  Three inline triggers carry a rich hover card above the word: blog,
+  portfolio/portafolio, and Tyrell. Each card is a sibling of its anchor so
+  nested links stay valid HTML. Show/hide and the mini-folder card fan-out live
+  in global.css (.hover-trigger / .hover-card / .inline-folder); the script
+  below clamps card bounds to the viewport, animates entrances with anime.js,
+  and mounts the 3D isometric ASCII sculpture on the right.
 */
 const cardSurface =
   "flex flex-col gap-2.5 rounded-xl border border-[#2E2E2E] bg-[#1A1A1A] p-3 " +
@@ -45,143 +42,218 @@ const cardPointer =
   "absolute bottom-[7px] size-3 rotate-45 border-b border-r border-[#2E2E2E] bg-[#1A1A1A]";
 ---
 
-<div class="text-xl sm:text-2xl space-y-2">
-  <div class="font-bold text-3xl mb-10">
-    <p>{t("home.hello")}</p>
-    <span>{t("home.name")}</span>
-  </div>
-  <h1 class="text-[#EEEEE2]/70 tracking-wide">{t("home.bio")}</h1>
-  <h1 class="text-[#EEEEE2]/70 tracking-wide">
-    {t("home.freeTime.before")}<span class="hover-trigger relative inline-block" data-hover>
-      <a
-        href={localizePath(lang, "/blog")}
-        class="text-[#EEEEE2] hover:text-green-400 underline decoration-green-400 transition duration-300 ease-in-out"
-        >{t("home.freeTime.blog")}</a
+<section
+  class="relative w-full py-6 md:py-10 md:min-h-[480px] lg:min-h-[540px] flex flex-col md:flex-row md:items-center"
+>
+  <div
+    class="relative z-10 w-full max-w-[42rem] md:max-w-[40rem] lg:max-w-[45rem] pointer-events-none"
+  >
+    <h1
+      class="text-[22px] sm:text-[26px] lg:text-[28px] leading-[1.58] font-normal tracking-[-0.012em] text-[#EEEEE2] pointer-events-none"
+    >
+      <span class="pointer-events-auto"><span>{t("home.intro.greeting")}</span><span class="text-[#EEEEE2]/58">{t("home.intro.bio")}</span><span>{t("home.intro.beforeBlog")}</span><span
+        class="hover-trigger relative inline-block"
+        data-hover
+        data-sculpture-target="blog"
       >
-      <span
-        class="hover-card left-0 w-[380px] max-w-[calc(100vw-2rem)] origin-bottom-left"
-        role="tooltip"
-        data-card
-      >
-        <span class={cardSurface}>
-          <span class="flex items-center justify-between text-[13px]" data-row>
-            <span class="font-medium text-green-400">{t("home.preview.posts")}</span>
-            <span class="text-[#EEEEE2]/50">{count("home.preview.postsCount", posts.length)}</span>
+        <a
+          href={localizePath(lang, "/blog")}
+          class="inline-folder-link inline-folder-link--blog inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-green-300 transition-colors"
+        >
+          <span class="inline-folder inline-folder--blog" aria-hidden="true">
+            <span class="inline-folder__back"></span>
+            <span class="inline-folder__cards">
+              <span class="inline-folder__card inline-folder__card--1"></span>
+              <span class="inline-folder__card inline-folder__card--2"></span>
+              <span class="inline-folder__card inline-folder__card--3"></span>
+            </span>
+            <span class="inline-folder__front"></span>
           </span>
-          {
-            latest.map((post) => (
-              <a
-                href={`/blog/${post.id}`}
-                class="flex items-center gap-2.5 hover:text-green-400 transition-colors"
-                data-row
-              >
-                <Tile icon={post.data.icon} label={post.data.title} size="xs" data-tile />
-                <span class="truncate">{post.data.title}</span>
-              </a>
-            ))
-          }
-          <a
-            href={localizePath(lang, "/blog")}
-            class="w-fit text-[13px] text-[#EEEEE2]/50 hover:text-[#EEEEE2] transition-colors"
-            data-row
+          <span
+            class="inline-folder-label underline decoration-green-400/70 underline-offset-[6px] decoration-[1.5px] transition-colors"
+            >{t("home.intro.blog")}</span
           >
-            {t("home.preview.readAll")}
-            <i class="ri-arrow-right-line" aria-hidden="true"></i>
-          </a>
-        </span>
-        <span class:list={[cardPointer, "left-6"]} aria-hidden="true"></span>
-      </span>
-    </span>{t("home.freeTime.between")}<span class="hover-trigger relative inline-block" data-hover>
-      <a
-        href={localizePath(lang, "/works")}
-        class="text-[#EEEEE2] hover:text-blue-400 underline decoration-blue-400 transition duration-300 ease-in-out"
-        >{t("home.freeTime.works")}</a
-      >
-      <span
-        class="hover-card right-0 w-[380px] max-w-[calc(100vw-2rem)] origin-bottom-right"
-        role="tooltip"
-        data-card
-      >
-        <span class={cardSurface}>
-          <span class="flex items-center justify-between text-[13px]" data-row>
-            <span class="font-medium text-blue-400">{t("home.preview.works")}</span>
-            <span class="text-[#EEEEE2]/50">{count("home.preview.worksCount", works.length)}</span>
-          </span>
-          <span class="grid grid-cols-2 gap-x-3 gap-y-2">
+        </a>
+        <span
+          class="hover-card left-0 w-[360px] max-w-[calc(100vw-2rem)] origin-bottom-left"
+          role="tooltip"
+          data-card
+        >
+          <span class={cardSurface}>
+            <span class="flex items-center justify-between text-[13px]" data-row>
+              <span class="font-medium text-green-400">{t("home.preview.posts")}</span>
+              <span class="text-[#EEEEE2]/50">{count("home.preview.postsCount", posts.length)}</span>
+            </span>
             {
-              works.map((work) => (
+              latest.map((post) => (
                 <a
-                  href={
-                    work.data.hasBlog
-                      ? localizePath(lang, `/works/${workSlug(work)}`)
-                      : work.data.href
-                  }
-                  target={work.data.hasBlog ? undefined : "_blank"}
-                  rel={work.data.hasBlog ? undefined : "noopener noreferrer"}
-                  class="flex min-w-0 items-center gap-2 hover:text-blue-400 transition-colors"
+                  href={`/blog/${post.id}`}
+                  class="flex items-center gap-2.5 hover:text-green-400 transition-colors"
                   data-row
                 >
-                  <Tile icon={work.data.icon} label={work.data.title} size="xs" data-tile />
-                  <span class="truncate">{work.data.shortTitle ?? work.data.title}</span>
+                  <Tile icon={post.data.icon} label={post.data.title} size="xs" data-tile />
+                  <span class="truncate">{post.data.title}</span>
                 </a>
               ))
             }
+            <a
+              href={localizePath(lang, "/blog")}
+              class="w-fit text-[13px] text-[#EEEEE2]/50 hover:text-[#EEEEE2] transition-colors"
+              data-row
+            >
+              {t("home.preview.readAll")}
+              <i class="ri-arrow-right-line" aria-hidden="true"></i>
+            </a>
           </span>
+          <span
+            class:list={[cardPointer, "left-6"]}
+            aria-hidden="true"
+            data-card-pointer></span>
         </span>
-        <span class:list={[cardPointer, "right-6"]} aria-hidden="true"></span>
-      </span>
-    </span>{t("home.freeTime.after")}
-  </h1>
-
-  {/* Closing line: what I am building right now. */}
-  <p class="pt-6 text-[#EEEEE2]/70 tracking-wide">
-    {t("home.building")}<span class="hover-trigger relative inline-block" data-hover>
-      <a
-        href={BUILDING.href[lang]}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="text-[#EEEEE2] hover:text-[#EEEEE2]/70 transition-colors"
+      </span><span class="text-[#EEEEE2]/58">{t("home.intro.between")}</span><span
+        class="hover-trigger relative inline-block"
+        data-hover
+        data-sculpture-target="works"
       >
-        <Tile icon={BUILDING.icon} label={BUILDING.name} size="sm" class="inline-flex align-middle mr-2" />{BUILDING.name}
-      </a>
-      <span
-        class="hover-card left-0 w-[340px] max-w-[calc(100vw-2rem)] origin-bottom-left"
-        role="tooltip"
-        data-card
-      >
-        <span class:list={[cardSurface, "gap-2 p-2"]}>
-          <Image
-            src={strikerOg}
-            alt=""
-            width={648}
-            height={340}
-            class="w-full rounded-lg border border-[#2E2E2E]"
-            loading="lazy"
-            decoding="async"
-            data-row
-          />
-          <span class="flex flex-col gap-0.5 px-1 pb-1" data-row>
-            <span class="text-[#EEEEE2]">{t("home.preview.building")}</span>
-            <span class="text-[13px] text-[#EEEEE2]/50">
-              {BUILDING.href[lang].replace("https://", "")}
-              <i class="ri-arrow-right-up-line" aria-hidden="true"></i>
+        <a
+          href={localizePath(lang, "/works")}
+          class="inline-folder-link inline-folder-link--works inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-blue-300 transition-colors"
+        >
+          <span class="inline-folder inline-folder--works" aria-hidden="true">
+            <span class="inline-folder__back"></span>
+            <span class="inline-folder__cards">
+              <span class="inline-folder__card inline-folder__card--1"></span>
+              <span class="inline-folder__card inline-folder__card--2"></span>
+              <span class="inline-folder__card inline-folder__card--3"></span>
+            </span>
+            <span class="inline-folder__front"></span>
+          </span>
+          <span
+            class="inline-folder-label underline decoration-blue-400/70 underline-offset-[6px] decoration-[1.5px] transition-colors"
+            >{t("home.intro.portfolio")}</span
+          >
+        </a>
+        <span
+          class="hover-card right-0 w-[360px] max-w-[calc(100vw-2rem)] origin-bottom-right"
+          role="tooltip"
+          data-card
+        >
+          <span class={cardSurface}>
+            <span class="flex items-center justify-between text-[13px]" data-row>
+              <span class="font-medium text-blue-400">{t("home.preview.works")}</span>
+              <span class="text-[#EEEEE2]/50">{count("home.preview.worksCount", works.length)}</span>
+            </span>
+            <span class="grid grid-cols-2 gap-x-3 gap-y-2">
+              {
+                works.map((work) => (
+                  <a
+                    href={
+                      work.data.hasBlog
+                        ? localizePath(lang, `/works/${workSlug(work)}`)
+                        : work.data.href
+                    }
+                    target={work.data.hasBlog ? undefined : "_blank"}
+                    rel={work.data.hasBlog ? undefined : "noopener noreferrer"}
+                    class="flex min-w-0 items-center gap-2 hover:text-blue-400 transition-colors"
+                    data-row
+                  >
+                    <Tile icon={work.data.icon} label={work.data.title} size="xs" data-tile />
+                    <span class="truncate">{work.data.shortTitle ?? work.data.title}</span>
+                  </a>
+                ))
+              }
             </span>
           </span>
+          <span
+            class:list={[cardPointer, "right-6"]}
+            aria-hidden="true"
+            data-card-pointer></span>
         </span>
-        <span class:list={[cardPointer, "left-6"]} aria-hidden="true"></span>
-      </span>
-    </span>.
-  </p>
-</div>
+      </span><span class="text-[#EEEEE2]/58">{t("home.intro.afterPortfolio")}</span><span>{t("home.intro.building")}</span><span class="whitespace-nowrap"><span
+        class="hover-trigger relative inline-block"
+        data-hover
+        data-sculpture-target="tyrell"
+      >
+        <a
+          href={BUILDING.href[lang]}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-baseline gap-1.5 sm:gap-2 text-[#EEEEE2] hover:text-[#EEEEE2]/75 transition-colors"
+        >
+          <Tile
+            icon={BUILDING.icon}
+            label={BUILDING.name}
+            size="xs"
+            class="inline-flex relative top-[3px] sm:top-[3.5px] size-[21px] sm:size-6 rounded-[5.5px] sm:rounded-[6px] shrink-0"
+          /><span
+            class="underline decoration-[#EEEEE2]/50 hover:decoration-[#EEEEE2] underline-offset-[6px] decoration-[1.5px] transition-colors"
+            >{BUILDING.name}</span
+          >
+        </a>
+        <span
+          class="hover-card right-0 w-[340px] max-w-[calc(100vw-2rem)] origin-bottom-right whitespace-normal"
+          role="tooltip"
+          data-card
+        >
+          <span class:list={[cardSurface, "gap-2 p-2"]}>
+            <Image
+              src={tyrellOg}
+              alt=""
+              width={648}
+              height={340}
+              class="w-full rounded-lg border border-[#2E2E2E]"
+              loading="lazy"
+              decoding="async"
+              data-row
+            />
+            <span class="flex flex-col gap-0.5 px-1 pb-1" data-row>
+              <span class="text-[#EEEEE2]">{t("home.preview.building")}</span>
+              <span class="text-[13px] text-[#EEEEE2]/50">
+                {BUILDING.href[lang].replace("https://", "")}
+                <i class="ri-arrow-right-up-line" aria-hidden="true"></i>
+              </span>
+            </span>
+          </span>
+          <span
+            class:list={[cardPointer, "right-6"]}
+            aria-hidden="true"
+            data-card-pointer></span>
+        </span>
+      </span><span class="text-[#EEEEE2]/58">{t("home.intro.end")}</span></span></span>
+    </h1>
+  </div>
+
+  <div
+    class="hero-sculpture-stage relative z-0 mx-auto mt-6 h-[300px] w-[260px] sm:h-[340px] sm:w-[300px] opacity-85 md:mt-0 md:mx-0 md:absolute md:top-1/2 md:-translate-y-1/2 md:-right-14 lg:-right-24 xl:-right-32 md:w-[400px] md:h-[520px] lg:w-[460px] lg:h-[600px] md:opacity-90 select-none cursor-grab active:cursor-grabbing touch-none"
+    data-ascii-sculpture-stage
+    aria-hidden="true"
+  >
+    <canvas
+      class="size-full block cursor-grab active:cursor-grabbing touch-none"
+      data-ascii-sculpture
+      aria-hidden="true"
+    ></canvas>
+  </div>
+</section>
 
 <script>
   import { animate, createAnimatable, stagger, utils } from "animejs";
+  import {
+    mountAsciiSculpture,
+    type AsciiSculptureHandle,
+    type SculptureHighlight,
+  } from "../libs/ascii-sculpture";
 
   /*
-    Progressive enhancement over the CSS in global.css. With a real pointer
-    and no reduced-motion preference this takes over: the card springs up
-    from the word, its rows and tiles follow with a short stagger, and the
-    card drifts a few pixels with the cursor while it is open.
+    Progressive enhancement over the CSS in global.css.
+    1) Every hover card clamps cleanly inside the viewport on open so none of
+       the three inline triggers ever clips on narrow screens or in the left
+       hero column.
+    2) With a real pointer and no reduced-motion preference, anime.js springs
+       the card up from its word, staggers rows/tiles, and drifts subtly with
+       the pointer.
+    3) Mounts the 3D isometric ASCII shader sculpture and connects hover/focus
+       on the blog, works, and Tyrell links to its highlight state.
   */
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
   const CAN_HOVER = window.matchMedia("(hover: hover)");
@@ -190,7 +262,56 @@ const cardPointer =
   // place: a few pixels down, toward the word it belongs to.
   const CLOSED = { opacity: 0, y: 12, scale: 0.96 };
 
-  function bind(trigger: HTMLElement) {
+  function clampCard(trigger: HTMLElement, card: HTMLElement) {
+    const pointer = card.querySelector<HTMLElement>("[data-card-pointer]");
+    const rect = trigger.getBoundingClientRect();
+    const cardWidth = card.offsetWidth;
+    if (!cardWidth) return;
+
+    const pad = 16;
+    const vw = window.innerWidth;
+    let maxRight = vw - pad;
+    if (vw >= 768) {
+      const stage = document.querySelector<HTMLElement>("[data-ascii-sculpture-stage]");
+      const stageRect = stage?.getBoundingClientRect();
+      if (stageRect && stageRect.width > 0) {
+        maxRight = Math.min(maxRight, stageRect.left + 8);
+      }
+    }
+
+    const target = trigger.dataset.sculptureTarget;
+    const alignLeftward = target === "works" || target === "tyrell";
+    const desiredLeft = alignLeftward ? rect.right - cardWidth + 24 : rect.left - 8;
+    const clampedLeft = Math.max(pad, Math.min(maxRight - cardWidth, desiredLeft));
+    const offsetLeft = clampedLeft - rect.left;
+
+    card.style.left = `${offsetLeft}px`;
+    card.style.right = "auto";
+
+    const anchorCenterInCard = rect.left + rect.width / 2 - clampedLeft;
+    const pointerLeft = Math.max(16, Math.min(cardWidth - 28, anchorCenterInCard - 6));
+
+    if (pointer) {
+      pointer.style.left = `${pointerLeft}px`;
+      pointer.style.right = "auto";
+    }
+    card.style.transformOrigin = `${Math.round(pointerLeft + 6)}px 100%`;
+  }
+
+  function bindPosition(trigger: HTMLElement) {
+    if (trigger.dataset.posBound) return;
+    const card = trigger.querySelector<HTMLElement>("[data-card]");
+    if (!card) return;
+    trigger.dataset.posBound = "";
+
+    const sync = () => clampCard(trigger, card);
+    trigger.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") sync();
+    });
+    trigger.addEventListener("focusin", sync);
+  }
+
+  function bindHoverAnim(trigger: HTMLElement) {
     if (trigger.dataset.bound) return;
     const card = trigger.querySelector<HTMLElement>("[data-card]");
     const link = trigger.querySelector<HTMLAnchorElement>("a");
@@ -207,6 +328,7 @@ const cardPointer =
     const show = () => {
       if (open) return;
       open = true;
+      clampCard(trigger, card);
       card.style.visibility = "visible";
       animate(card, { opacity: 1, y: 0, scale: 1, duration: 380, ease: "outExpo" });
       if (rows.length) {
@@ -253,8 +375,11 @@ const cardPointer =
     trigger.addEventListener("pointermove", (event) => {
       if (!open || event.pointerType !== "mouse") return;
       const box = link.getBoundingClientRect();
+      if (!box.width) return;
+      const maxDrift = Math.min(14, Math.max(0, (window.innerWidth - card.offsetWidth) / 2 - 16));
+      if (maxDrift <= 0) return;
       const offset = (event.clientX - (box.left + box.width / 2)) / box.width;
-      drift.x(Math.max(-14, Math.min(14, offset * 16)));
+      drift.x(Math.max(-maxDrift, Math.min(maxDrift, offset * 16)));
     });
 
     // Keyboard: the card opens while anything inside the trigger has focus.
@@ -264,12 +389,128 @@ const cardPointer =
     });
   }
 
-  function init() {
+  function initHoverCards() {
+    const triggers = document.querySelectorAll<HTMLElement>("[data-hover]");
+    triggers.forEach(bindPosition);
+
     if (REDUCED.matches || !CAN_HOVER.matches) return;
     document.documentElement.dataset.hoverAnim = "on";
-    document.querySelectorAll<HTMLElement>("[data-hover]").forEach(bind);
+    triggers.forEach(bindHoverAnim);
   }
 
-  // ClientRouter swaps the document without a reload: bind per page.
+  let sculpture: AsciiSculptureHandle | null = null;
+  let cleanupSculptureListeners: (() => void) | null = null;
+
+  function destroySculpture() {
+    cleanupSculptureListeners?.();
+    cleanupSculptureListeners = null;
+    sculpture?.destroy();
+    sculpture = null;
+  }
+
+  function initSculpture() {
+    destroySculpture();
+    const stage = document.querySelector<HTMLElement>("[data-ascii-sculpture-stage]");
+    const canvas = stage?.querySelector<HTMLCanvasElement>("[data-ascii-sculpture]");
+    if (!stage || !canvas) return;
+
+    const handle = mountAsciiSculpture({
+      canvas,
+      container: stage,
+      onOrbit: (detail) => {
+        window.dispatchEvent(new CustomEvent("pillar:orbit", { detail }));
+      },
+    });
+    sculpture = handle;
+
+    const HIGHLIGHT_ENTER_DELAY_MS = 85;
+    const HIGHLIGHT_LEAVE_DELAY_MS = 110;
+
+    let activeHighlight: SculptureHighlight = null;
+    let enterTimer: number | null = null;
+    let leaveTimer: number | null = null;
+
+    const clearHighlightTimers = () => {
+      if (enterTimer !== null) {
+        window.clearTimeout(enterTimer);
+        enterTimer = null;
+      }
+      if (leaveTimer !== null) {
+        window.clearTimeout(leaveTimer);
+        leaveTimer = null;
+      }
+    };
+
+    const scheduleHighlight = (target: Exclude<SculptureHighlight, null>) => {
+      clearHighlightTimers();
+      if (activeHighlight === target) return;
+      enterTimer = window.setTimeout(() => {
+        enterTimer = null;
+        activeHighlight = target;
+        handle.setHighlight(target);
+      }, HIGHLIGHT_ENTER_DELAY_MS);
+    };
+
+    const scheduleHighlightClear = () => {
+      clearHighlightTimers();
+      if (activeHighlight === null) return;
+      leaveTimer = window.setTimeout(() => {
+        leaveTimer = null;
+        activeHighlight = null;
+        handle.setHighlight(null);
+      }, HIGHLIGHT_LEAVE_DELAY_MS);
+    };
+
+    const isSculptureTarget = (
+      value: string | undefined
+    ): value is Exclude<SculptureHighlight, null> =>
+      value === "blog" || value === "works" || value === "tyrell";
+
+    const triggers = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-sculpture-target]")
+    );
+    const cleanups: Array<() => void> = [];
+
+    for (const trigger of triggers) {
+      const target = trigger.dataset.sculptureTarget;
+      if (!isSculptureTarget(target)) continue;
+
+      const onEnter = (event: PointerEvent) => {
+        if (event.pointerType === "mouse") scheduleHighlight(target);
+      };
+      const onLeave = () => scheduleHighlightClear();
+      const onFocusIn = () => scheduleHighlight(target);
+      const onFocusOut = (event: FocusEvent) => {
+        if (!trigger.contains(event.relatedTarget as Node | null)) {
+          scheduleHighlightClear();
+        }
+      };
+
+      trigger.addEventListener("pointerenter", onEnter);
+      trigger.addEventListener("pointerleave", onLeave);
+      trigger.addEventListener("focusin", onFocusIn);
+      trigger.addEventListener("focusout", onFocusOut);
+
+      cleanups.push(() => {
+        trigger.removeEventListener("pointerenter", onEnter);
+        trigger.removeEventListener("pointerleave", onLeave);
+        trigger.removeEventListener("focusin", onFocusIn);
+        trigger.removeEventListener("focusout", onFocusOut);
+      });
+    }
+
+    cleanupSculptureListeners = () => {
+      clearHighlightTimers();
+      for (const fn of cleanups) fn();
+    };
+  }
+
+  function init() {
+    initHoverCards();
+    initSculpture();
+  }
+
+  // ClientRouter swaps the document without a reload: mount per page and tear down cleanly.
   document.addEventListener("astro:page-load", init);
+  document.addEventListener("astro:before-swap", destroySculpture);
 </script>

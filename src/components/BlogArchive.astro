@@ -1,43 +1,29 @@
 ---
 import { getCollection } from "astro:content";
 import BlogCard from "./BlogCard.astro";
-import ScrollRail from "./ScrollRail.astro";
 import type { Lang } from "../i18n/ui";
-import { useTranslations } from "../i18n/utils";
 
 /** The writing archive for one language. Posts keep their own slugs. */
 export type Props = { lang: Lang };
 
 const { lang } = Astro.props;
-const t = useTranslations(lang);
 
 const posts = (
   await getCollection("blog", (post) => post.data.language === lang)
 ).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
-const railItems = posts.map((post) => ({
-  id: `post-${post.id}`,
-  title: post.data.title,
-  summary: post.data.description,
-}));
 ---
 
-<div class="mt-10 sm:mt-20 space-y-10">
-  {
-    posts.map((post, i) => (
-      <>
-        {post.data.date.getFullYear() !==
-          (posts[i - 1]?.data.date.getFullYear() || 0) && (
-          <h2 class="mb-10 text-lg border hover:bg-[#111111] hover:text-[#EEEEE2] tracking-widest bg-[#EEEEE2] text-[#111111] pl-5 select-none transition-colors duration-300 italic rounded-tl-lg rounded-br-lg">
-            {post.data.date.getFullYear()}
-          </h2>
-        )}
-        <div id={`post-${post.id}`} class="scroll-mt-24" data-rail-target>
-          <BlogCard post={post} />
+<section class="mt-8 sm:mt-12">
+  <div class="flat-archive-list flat-archive-list--blog flex flex-col">
+    {
+      posts.map((post, i) => (
+        <div id={`post-${post.id}`} class="scroll-mt-24">
+          <BlogCard
+            post={post}
+            showYear={post.data.date.getFullYear() !== posts[i - 1]?.data.date.getFullYear()}
+          />
         </div>
-      </>
-    ))
-  }
-</div>
-
-<ScrollRail items={railItems} label={t("rail.label")} />
+      ))
+    }
+  </div>
+</section>

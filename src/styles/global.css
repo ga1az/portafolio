@@ -52,6 +52,309 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
 }
 
 /* ---------------------------------------------------------------------------
+   Minimal inline folder links + 3-card hover fan-out (Hero.astro).
+
+   Pure CSS hairline folder glyph sitting inline to the left of `blog` and
+   `works`/`trabajos`. On hover or keyboard focus of `.hover-trigger`, the
+   front flap tilts forward and three miniature cards fan upward out of the
+   pocket while the rich preview card opens above.
+--------------------------------------------------------------------------- */
+
+.inline-folder-link {
+  text-decoration: none;
+}
+
+.inline-folder-link--blog {
+  --folder-accent: rgb(74 222 128);
+  --folder-border: rgb(74 222 128 / 0.58);
+  --folder-border-hover: rgb(74 222 128 / 0.95);
+  --folder-back: rgb(74 222 128 / 0.08);
+  --folder-front: rgb(74 222 128 / 0.14);
+  --folder-front-hover: rgb(74 222 128 / 0.24);
+}
+
+.inline-folder-link--works {
+  --folder-accent: rgb(96 165 250);
+  --folder-border: rgb(96 165 250 / 0.58);
+  --folder-border-hover: rgb(96 165 250 / 0.95);
+  --folder-back: rgb(96 165 250 / 0.08);
+  --folder-front: rgb(96 165 250 / 0.14);
+  --folder-front-hover: rgb(96 165 250 / 0.24);
+}
+
+.inline-folder {
+  --folder-fan-x: 5px;
+  --folder-fan-y: -5.5px;
+  --folder-fan-center-y: -7.5px;
+  position: relative;
+  top: 1px;
+  display: inline-block;
+  width: 19px;
+  height: 14px;
+  flex-shrink: 0;
+  vertical-align: baseline;
+  text-decoration: none;
+}
+
+.inline-folder__back {
+  position: absolute;
+  inset: 2px 0 0 0;
+  z-index: 1;
+  border-radius: 2.5px;
+  border: 1px solid var(--folder-border);
+  background: var(--folder-back);
+  transition: border-color 180ms ease;
+}
+
+.inline-folder__back::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -3px;
+  width: 8px;
+  height: 3px;
+  border-radius: 1.5px 1.5px 0 0;
+  border: 1px solid var(--folder-border);
+  border-bottom: none;
+  background: #141414;
+  transition: border-color 180ms ease;
+}
+
+.inline-folder__cards {
+  position: absolute;
+  inset: 2px 2px 2px 2px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.inline-folder__card {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 8px;
+  height: 8.5px;
+  border-radius: 1.5px;
+  border: 0.75px solid var(--folder-border);
+  background: #1e1e1c;
+  box-shadow: inset 0 1.5px 0 var(--folder-accent);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+  transition:
+    transform 260ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    opacity 200ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.inline-folder__card--1 {
+  transform: translate(-50%, 0) rotate(-3deg) scale(0.86);
+  opacity: 0.5;
+}
+
+.inline-folder__card--2 {
+  transform: translate(-50%, -0.5px) rotate(0deg) scale(0.9);
+  opacity: 0.68;
+  transition-delay: 20ms;
+}
+
+.inline-folder__card--3 {
+  transform: translate(-50%, 0) rotate(3deg) scale(0.86);
+  opacity: 0.5;
+  transition-delay: 40ms;
+}
+
+.inline-folder__front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  height: 10.5px;
+  border-radius: 1.5px 1.5px 2.5px 2.5px;
+  border: 1px solid var(--folder-border);
+  background: linear-gradient(
+    to bottom,
+    var(--folder-front),
+    rgb(17 17 17 / 0.86)
+  );
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  transform-origin: 50% 100%;
+  transform: perspective(100px) rotateX(0deg);
+  will-change: transform;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1.2, 0.36, 1),
+    border-color 180ms ease,
+    background 180ms ease;
+}
+
+@media (min-width: 640px) {
+  .inline-folder {
+    --folder-fan-x: 5.5px;
+    --folder-fan-y: -6.5px;
+    --folder-fan-center-y: -8.5px;
+    width: 21px;
+    height: 16px;
+  }
+
+  .inline-folder__back::before {
+    top: -3.5px;
+    width: 9px;
+    height: 3.5px;
+  }
+
+  .inline-folder__card {
+    width: 9px;
+    height: 9px;
+  }
+
+  .inline-folder__front {
+    height: 11.5px;
+  }
+}
+
+.hover-trigger:focus-within .inline-folder-label {
+  text-decoration-color: var(--folder-accent);
+}
+
+.hover-trigger:focus-within .inline-folder__back,
+.hover-trigger:focus-within .inline-folder__back::before {
+  border-color: var(--folder-border-hover);
+}
+
+.hover-trigger:focus-within .inline-folder__front {
+  transform: perspective(100px) rotateX(-24deg);
+  border-color: var(--folder-border-hover);
+  background: linear-gradient(
+    to bottom,
+    var(--folder-front-hover),
+    rgb(17 17 17 / 0.78)
+  );
+}
+
+.hover-trigger:focus-within .inline-folder__card--1 {
+  transform: translate(calc(-50% - var(--folder-fan-x)), var(--folder-fan-y)) rotate(-18deg) scale(1);
+  opacity: 1;
+  border-color: var(--folder-border-hover);
+  background: #252522;
+}
+
+.hover-trigger:focus-within .inline-folder__card--2 {
+  transform: translate(-50%, var(--folder-fan-center-y)) rotate(0deg) scale(1.04);
+  opacity: 1;
+  border-color: var(--folder-border-hover);
+  background: #2b2b27;
+}
+
+.hover-trigger:focus-within .inline-folder__card--3 {
+  transform: translate(calc(-50% + var(--folder-fan-x)), var(--folder-fan-y)) rotate(18deg) scale(1);
+  opacity: 1;
+  border-color: var(--folder-border-hover);
+  background: #252522;
+}
+
+@media (hover: hover) {
+  .hover-trigger:hover .inline-folder-label {
+    text-decoration-color: var(--folder-accent);
+  }
+
+  .hover-trigger:hover .inline-folder__back,
+  .hover-trigger:hover .inline-folder__back::before {
+    border-color: var(--folder-border-hover);
+  }
+
+  .hover-trigger:hover .inline-folder__front {
+    transform: perspective(100px) rotateX(-24deg);
+    border-color: var(--folder-border-hover);
+    background: linear-gradient(
+      to bottom,
+      var(--folder-front-hover),
+      rgb(17 17 17 / 0.78)
+    );
+  }
+
+  .hover-trigger:hover .inline-folder__card--1 {
+    transform: translate(calc(-50% - var(--folder-fan-x)), var(--folder-fan-y)) rotate(-18deg) scale(1);
+    opacity: 1;
+    border-color: var(--folder-border-hover);
+    background: #252522;
+  }
+
+  .hover-trigger:hover .inline-folder__card--2 {
+    transform: translate(-50%, var(--folder-fan-center-y)) rotate(0deg) scale(1.04);
+    opacity: 1;
+    border-color: var(--folder-border-hover);
+    background: #2b2b27;
+  }
+
+  .hover-trigger:hover .inline-folder__card--3 {
+    transform: translate(calc(-50% + var(--folder-fan-x)), var(--folder-fan-y)) rotate(18deg) scale(1);
+    opacity: 1;
+    border-color: var(--folder-border-hover);
+    background: #252522;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inline-folder__back,
+  .inline-folder__back::before,
+  .inline-folder__card,
+  .inline-folder__front {
+    transition: none !important;
+  }
+
+  .hover-trigger:hover .inline-folder__front,
+  .hover-trigger:focus-within .inline-folder__front {
+    transform: perspective(100px) rotateX(0deg);
+  }
+
+  .hover-trigger:hover .inline-folder__card--1,
+  .hover-trigger:focus-within .inline-folder__card--1 {
+    transform: translate(-50%, 0) rotate(-3deg) scale(0.86);
+  }
+
+  .hover-trigger:hover .inline-folder__card--2,
+  .hover-trigger:focus-within .inline-folder__card--2 {
+    transform: translate(-50%, -0.5px) rotate(0deg) scale(0.9);
+  }
+
+  .hover-trigger:hover .inline-folder__card--3,
+  .hover-trigger:focus-within .inline-folder__card--3 {
+    transform: translate(-50%, 0) rotate(3deg) scale(0.86);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Hero 3D ASCII sculpture stage (Hero.astro).
+
+   On desktop (md+), the stage floats on the right as a secondary sculptural
+   layer behind the right edge of the hero typography; a subtle left-edge mask
+   fades only the leftmost ~22% where long lines meet the stage so text stays
+   razor-sharp without hindering click-and-drag on the right.
+--------------------------------------------------------------------------- */
+
+@media (min-width: 768px) {
+  .hero-sculpture-stage {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgb(0 0 0 / 0.28) 12%,
+      rgb(0 0 0 / 0.82) 22%,
+      #000 30%,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgb(0 0 0 / 0.28) 12%,
+      rgb(0 0 0 / 0.82) 22%,
+      #000 30%,
+      #000 100%
+    );
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Footer dock (Footer.astro).
 
    The layout box is the old row of three 20px icons with an 8px gap: the
@@ -128,9 +431,11 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
   border-radius: 0.375rem;
   border: 1px solid #2e2e2e;
   background: #1a1a1a;
-  font-size: 11px;
+  font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
   line-height: 1.5;
-  color: rgb(238 238 226 / 0.7);
+  color: rgb(238 238 226 / 0.72);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -406,16 +711,70 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
 }
 
 /* ---------------------------------------------------------------------------
-   Sticky header scrolled state (Header.astro).
+   Header chrome: Home live SCL clock / telemetry readout (Header.astro).
 --------------------------------------------------------------------------- */
 
-.site-header {
-  border-bottom: 1px solid transparent;
-  transition: border-color 200ms ease;
+@keyframes header-status-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.65;
+  }
 }
 
-.site-header[data-scrolled="true"] {
-  border-bottom-color: rgb(238 238 226 / 0.1);
+.header-status-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: rgb(238 238 226 / 0.5);
+  animation: header-status-pulse 3.6s ease-in-out infinite;
+  transition:
+    background-color 200ms ease,
+    opacity 200ms ease;
+}
+
+.header-status[data-mode="telemetry"] .header-status-dot {
+  background-color: rgb(238 238 226 / 0.68);
+  animation: none;
+  opacity: 1;
+}
+
+.header-status-readout {
+  display: inline-grid;
+  align-items: center;
+}
+
+.header-status-layer {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.header-status-clock {
+  color: rgb(238 238 226 / 0.3);
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.header-status-telemetry {
+  color: rgb(238 238 226 / 0.55);
+  opacity: 0;
+  transform: translateY(3px);
+}
+
+.header-status[data-mode="telemetry"] .header-status-clock {
+  opacity: 0;
+  transform: translateY(-3px);
+}
+
+.header-status[data-mode="telemetry"] .header-status-telemetry {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* ---------------------------------------------------------------------------
@@ -428,6 +787,10 @@ html:not([data-hover-anim]) .hover-trigger:focus-within > .hover-card {
 --------------------------------------------------------------------------- */
 
 @layer base {
+  html {
+    overflow-x: clip;
+  }
+
   [data-rail-target] {
     scroll-margin-top: 5rem;
   }
@@ -544,10 +907,48 @@ html:not([data-rail-anim]) .scroll-rail-preview[data-visible="true"] {
   opacity: 1;
 }
 
+/* ---------------------------------------------------------------------------
+   Ultra-minimal archive pages (BlogArchive.astro, WorkArchive.astro).
+
+   Gallery focus-dimming rows (scoped to hover-capable pointers and disabled
+   under reduced motion).
+--------------------------------------------------------------------------- */
+
+.flat-archive-row {
+  transition: opacity 180ms ease;
+}
+
+@media (hover: hover) {
+  .flat-archive-list:hover .flat-archive-row {
+    opacity: 0.36;
+  }
+
+  .flat-archive-list .flat-archive-row:hover,
+  .flat-archive-list .flat-archive-row:focus-within {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .site-header,
+  .header-status-dot,
+  .header-status-layer,
+  .lang-switch,
+  .lang-switch span,
   .scroll-rail-bar,
-  .scroll-rail-preview {
+  .scroll-rail-preview,
+  .flat-archive-row {
     transition: none !important;
+  }
+
+  .flat-archive-list:hover .flat-archive-row {
+    opacity: 1;
+  }
+
+  .header-status-dot {
+    animation: none !important;
+  }
+
+  .header-status-layer {
+    transform: none !important;
   }
 }

@@ -39,7 +39,8 @@ const initials = label
   .map((word) => word[0]?.toUpperCase())
   .join("");
 
-const outline = tile?.kind === "image" && tile.outline;
+const outline = (tile?.kind === "image" || tile?.kind === "tyrell") && tile.outline;
+const uid = tile?.kind === "tyrell" ? Math.random().toString(36).slice(2, 7) : "";
 ---
 
 <span
@@ -50,7 +51,7 @@ const outline = tile?.kind === "image" && tile.outline;
     !tile && "border border-[#2A2A2A] bg-[#1C1C1C]",
     className
   )}
-  style={tile ? `background-color: ${tile.bg}` : undefined}
+  style={tile && tile.bg !== "transparent" ? `background-color: ${tile.bg}` : undefined}
   role="img"
   aria-label={tile?.title ?? label}
   {...rest}
@@ -79,6 +80,84 @@ const outline = tile?.kind === "image" && tile.outline;
     tile?.kind === "oracle" && (
       <svg class={mark} viewBox="0 0 26 26" fill="none" aria-hidden="true">
         <rect x="2" y="7" width="22" height="12" rx="6" stroke={tile.fg} stroke-width="3" />
+      </svg>
+    )
+  }
+  {
+    tile?.kind === "tyrell" && (
+      <svg class="size-full" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient
+            id={`tyrell-left-${uid}`}
+            x1="20"
+            y1="22"
+            x2="20"
+            y2="60"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#bcd3fa" />
+            <stop offset="45%" stop-color="#245ab0" />
+            <stop offset="100%" stop-color="#0b1c3e" stop-opacity="0.1" />
+          </linearGradient>
+          <linearGradient
+            id={`tyrell-right-${uid}`}
+            x1="44"
+            y1="22"
+            x2="44"
+            y2="60"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#9dbcf0" />
+            <stop offset="45%" stop-color="#17469f" />
+            <stop offset="100%" stop-color="#071540" stop-opacity="0.08" />
+          </linearGradient>
+          <linearGradient
+            id={`tyrell-top-l-${uid}`}
+            x1="12"
+            y1="14"
+            x2="32"
+            y2="36"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#f7f9fc" />
+            <stop offset="100%" stop-color="#1a1d24" />
+          </linearGradient>
+          <linearGradient
+            id={`tyrell-top-r-${uid}`}
+            x1="52"
+            y1="14"
+            x2="32"
+            y2="36"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#e2e8f4" />
+            <stop offset="100%" stop-color="#151820" />
+          </linearGradient>
+          <linearGradient
+            id={`tyrell-rim-${uid}`}
+            x1="8"
+            y1="22"
+            x2="56"
+            y2="22"
+            gradientUnits="userSpaceOnUse"
+          >
+            <stop offset="0%" stop-color="#9dbcf0" stop-opacity="0.75" />
+            <stop offset="50%" stop-color="#eef4ff" />
+            <stop offset="100%" stop-color="#8aaee8" stop-opacity="0.7" />
+          </linearGradient>
+        </defs>
+        <polygon points="8,22 32,36 32,60 8,46" fill={`url(#tyrell-left-${uid})`} />
+        <polygon points="32,36 56,22 56,46 32,60" fill={`url(#tyrell-right-${uid})`} />
+        <line x1="32" y1="36" x2="32" y2="60" stroke="#06080d" stroke-width="2" opacity="0.85" />
+        <polygon points="32,8 32,36 8,22" fill={`url(#tyrell-top-l-${uid})`} />
+        <polygon points="32,8 56,22 32,36" fill={`url(#tyrell-top-r-${uid})`} />
+        <polyline
+          points="8,22 32,36 56,22"
+          fill="none"
+          stroke={`url(#tyrell-rim-${uid})`}
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
       </svg>
     )
   }
