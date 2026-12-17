@@ -556,3 +556,55 @@ describe("Hero.astro social sculpture targets & 3D SDF emblems (X, GitHub, Linke
     }
   });
 });
+
+describe("Home mobile viewport layout (no unnecessary vertical scroll)", () => {
+  test("Footer.astro wraps <footer> inside !hideSocialDock so no empty padded footer renders on Home", () => {
+    const footerSource = readFileSync(
+      resolve(import.meta.dir, "../src/components/Footer.astro"),
+      "utf8"
+    );
+
+    expect(footerSource).toMatch(/!hideSocialDock\s*&&\s*\(\s*<footer\b/);
+    expect(footerSource).toMatch(/<\/footer>\s*\)\s*\}/);
+  });
+
+  test("BaseLayout.astro gives center && hideNav <main> a vertical flex chain on mobile", () => {
+    const layoutSource = readFileSync(
+      resolve(import.meta.dir, "../src/layouts/BaseLayout.astro"),
+      "utf8"
+    );
+
+    expect(layoutSource).toMatch(
+      /hideNav\s*\?\s*"[^"]*\bflex\b[^"]*\bflex-col\b[^"]*\blg:flex-row\b[^"]*"\s*:\s*"flex justify-center items-center"/
+    );
+  });
+
+  test("Hero.astro uses flex-bounded mobile sculpture sizing and absolute-positioned canvas", () => {
+    const heroSource = readFileSync(
+      resolve(import.meta.dir, "../src/components/Hero.astro"),
+      "utf8"
+    );
+
+    const stageMatch = heroSource.match(
+      /<div\b[^>]*class="([^"]*hero-sculpture-stage[^"]*)"[^>]*data-ascii-sculpture-stage[^>]*>/
+    );
+    expect(stageMatch).not.toBeNull();
+    const stageClasses = stageMatch![1]!;
+    for (const cls of [
+      "flex-1",
+      "min-h-[160px]",
+      "max-h-[300px]",
+      "lg:h-[480px]",
+      "xl:h-[560px]",
+    ]) {
+      expect(stageClasses).toContain(cls);
+    }
+
+    const canvasMatch = heroSource.match(
+      /<canvas\b[^>]*class="([^"]*)"[^>]*data-ascii-sculpture[^>]*>/
+    );
+    expect(canvasMatch).not.toBeNull();
+    expect(canvasMatch![1]!).toContain("absolute");
+    expect(canvasMatch![1]!).toContain("inset-0");
+  });
+});
