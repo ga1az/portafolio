@@ -14,6 +14,7 @@ import superset from "../assets/tiles/superset.png";
 import striker from "../assets/tiles/striker.png";
 import vontrack from "../assets/tiles/vontrack.webp";
 import elyx from "../assets/tiles/elyx.png";
+import t3code from "../assets/tiles/t3code.png";
 
 /**
  * The little app-icon tile shown next to every project and post.
@@ -53,4 +54,5 @@ export const TILES: Record<string, Tile> = {
   striker: { kind: "image", bg: "#0B0C10", src: striker, title: "Striker", outline: true },
   vontrack: { kind: "image", bg: "#1D2127", src: vontrack, title: "Vontrack", outline: true },
   elyx: { kind: "image", bg: "#151515", src: elyx, title: "Elyx", outline: true },
+  t3code: { kind: "image", bg: "#000000", src: t3code, title: "T3 Code", outline: true },
 };
